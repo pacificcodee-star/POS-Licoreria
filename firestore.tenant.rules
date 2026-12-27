@@ -21,8 +21,13 @@ service cloud.firestore {
       // Solo ROOT/backend puede modificar esos campos.
       allow write: if isRoot();
 
+      match /auth_users/{document=**} {
+        // Los hashes de contraseña solo se consultan desde Cloud Functions (Admin SDK).
+        allow read, write: if isRoot();
+      }
+
       match /{collection}/{document=**} {
-        allow read, write: if isRoot() || isBusiness(businessKey);
+        allow read, write: if (isRoot() || isBusiness(businessKey)) && collection != 'auth_users';
       }
     }
 
