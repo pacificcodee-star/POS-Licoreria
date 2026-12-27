@@ -68,6 +68,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   let authFingerprint = null;
   let identity = null;
   let legacyBootstrapAllowed = false;
+  let authGeneration = 0;
   let debounceTimer = null;
   let retryTimer = null;
   let initialTimer = null;
@@ -234,6 +235,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   }
 
   async function authenticateUser(username, password) {
+    const attempt = ++authGeneration;
     if (!state.configured) loadConfig();
     if (!state.configured) throw new Error('Firebase no está configurado');
     const endpoint = `https://us-central1-${cfg.projectId}.cloudfunctions.net/authenticateUser`;
@@ -254,6 +256,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${encodeURIComponent(cfg.apiKey)}`,
       { method: 'POST', body: { token: result.customToken, returnSecureToken: true } }
     );
+    if (attempt !== authGeneration) throw new Error('El inicio de sesión fue cancelado.');
     identity = {
       role: result.role,
       businessKey: result.businessKey || null,
@@ -275,6 +278,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   }
 
   function clearIdentity() {
+    authGeneration++;
     identity = null;
     state.identity = null;
     token = null;
