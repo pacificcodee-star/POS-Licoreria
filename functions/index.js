@@ -78,6 +78,51 @@ async function buscarCuenta(username) {
   return coincidencias.length === 1 ? coincidencias[0] : null;
 }
 
+exports.migrateLegacyTenantAuthData = onCall({
+  region: 'us-central1',
+  maxInstances: 2,
+  timeoutSeconds: 540
+}, async (request) => {
+  if (!request.auth || request.auth.token.role !== 'root') {
+    throw new HttpsError('permission-denied', 'Solo ROOT puede ejecutar la migración de autenticación.');
+  }
+
+  const businesses = await db.collection('negocios').get();
+  let migrated = 0;
+  for (const business of businesses.docs) {
+    const usersRef = business.ref.collection('usuarios');
+    const legacyUsers = await usersRef.get();
+    const operations = [];
+    for (const userDoc of legacyUsers.docs) {
+      const user = userDoc.data();
+      if (user.password_hash) {
+        operations.push((batch) => batch.set(business.ref.collection('auth_users').doc(userDoc.id), {
+          username: String(user.username || '').trim().toLowerCase(),
+          password_hash: user.password_hash,
+          nombre: String(user.nombre || ''),
+          rol: String(user.rol || 'cajero'),
+          activo: Number(user.activo) === 0 ? 0 : 1,
+          sucursal_id: user.sucursal_id == null ? null : String(user.sucursal_id),
+          modulos: user.modulos || null
+        }, { merge: true }));
+      }
+      if (Object.prototype.hasOwnProperty.call(user, 'password_hash')) {
+        operations.push((batch) => batch.update(userDoc.ref, {
+          password_hash: admin.firestore.FieldValue.delete()
+        }));
+      }
+      migrated++;
+    }
+
+    for (let i = 0; i < operations.length; i += 400) {
+      const batch = db.batch();
+      operations.slice(i, i + 400).forEach((operation) => operation(batch));
+      await batch.commit();
+    }
+  }
+  return { success: true, businesses: businesses.size, usersProcessed: migrated };
+});
+
 exports.syncTenantAuthUsers = onCall({
   region: 'us-central1',
   maxInstances: 10,
