@@ -743,10 +743,13 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   }
 
   function mapUsuario(row) {
-    // Los hashes se guardan en auth_users, colección que solo consulta Cloud Functions.
+    // El hash de login vive en auth_users. Se conserva el hash maestro legado
+    // porque los flujos locales de autorización y recuperación todavía lo usan.
     return {
       sucursal_id: row.sucursal_id,
       username: row.username,
+      password_maestra_hash: row.password_maestra_hash,
+      password_maestra_visible: row.password_maestra_visible,
       nombre: row.nombre,
       rol: row.rol,
       activo: row.activo,
@@ -999,7 +1002,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       for (const row of rows) {
         const ruta = `${base}/${coleccion}/${cleanId(row.id)}`;
         if (coleccion === 'usuarios') {
-          writes.push(docWriteMasked(ruta, mapper(row), ['password_hash', 'password_maestra_hash']));
+          writes.push(docWriteMasked(ruta, mapper(row), ['password_hash']));
         } else {
           writes.push(docWrite(ruta, mapper(row)));
         }
