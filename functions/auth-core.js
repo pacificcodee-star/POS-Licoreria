@@ -42,6 +42,7 @@ function claimsPara(tipo, businessKey, user) {
     role: 'business',
     businessKey: String(businessKey),
     userId: String(user.id || ''),
+    userRole: String(user.rol || 'cajero'),
     ...(user.sucursal_id ? { sucursalId: String(user.sucursal_id) } : {})
   };
 }
