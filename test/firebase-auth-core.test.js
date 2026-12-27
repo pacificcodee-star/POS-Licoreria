@@ -11,6 +11,7 @@ test('normaliza el usuario de forma consistente', () => {
 test('rechaza entradas vacías o contraseñas excesivas', () => {
   assert.throws(() => validarEntrada('', 'clave'), { code: 'invalid-argument' });
   assert.throws(() => validarEntrada('usuario', 'x'.repeat(257)), { code: 'invalid-argument' });
+  assert.throws(() => validarEntrada('u'.repeat(81), 'clave'), { code: 'invalid-argument' });
 });
 
 test('acepta una entrada válida sin alterar la contraseña', () => {
@@ -24,6 +25,7 @@ test('rechaza negocios suspendidos o con licencia vencida', () => {
   assert.equal(licenciaVigente({ estado: 'SUSPENDIDO' }, now), false);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-01', dias_mora: 0 }, now), false);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-30', dias_mora: 0 }, now), true);
+  assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: 'fecha-inválida', dias_mora: 0 }, now), false);
 });
 
 test('emite claims estrictos y UIDs no reversibles', () => {
