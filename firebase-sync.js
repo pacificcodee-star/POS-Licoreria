@@ -590,7 +590,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     }));
   }
 
-  async function syncAuthUsers(businessKey, users) {
+  async function syncAuthUsers(businessKey, users, replaceAll = true) {
     const endpoint = `https://us-central1-${cfg.projectId}.cloudfunctions.net/syncTenantAuthUsers`;
     return await withAuth((id) => request(endpoint, {
       method: 'POST',
@@ -598,6 +598,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       body: {
         data: {
           businessKey,
+          replaceAll,
           users: users.map((u) => ({
             id: String(u.id),
             username: u.username,
@@ -1153,7 +1154,10 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       [negocio.id]
     );
     if (!identity || identity.role === 'root' || identity.userRole === 'admin') {
-      await syncAuthUsers(businessKey, usuariosParaAuth);
+      await syncAuthUsers(businessKey, usuariosParaAuth, true);
+    } else if (identity.role === 'business') {
+      const usuarioPropio = usuariosParaAuth.filter((u) => String(u.id) === String(identity.userId));
+      if (usuarioPropio.length === 1) await syncAuthUsers(businessKey, usuarioPropio, false);
     }
 
     if (maxVentaId > lastId) {
