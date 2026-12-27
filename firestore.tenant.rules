@@ -6,13 +6,16 @@ service cloud.firestore {
     }
 
     function isRoot() {
-      return signedIn() && request.auth.token.role == 'root';
+      return signedIn()
+        && request.auth.token.role == 'root'
+        && get(/databases/$(database)/documents/sistema/principal/usuarios_root/$(request.auth.token.userId)).data.activo == 1;
     }
 
     function isBusiness(businessKey) {
       return signedIn()
         && request.auth.token.role == 'business'
-        && request.auth.token.businessKey == businessKey;
+        && request.auth.token.businessKey == businessKey
+        && get(/databases/$(database)/documents/negocios/$(businessKey)/auth_users/$(request.auth.token.userId)).data.activo == 1;
     }
 
     match /negocios/{businessKey} {
