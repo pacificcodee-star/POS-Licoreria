@@ -3923,7 +3923,7 @@ async function verificarBloqueoSesionActiva() {
 }
 
 async function autenticarLocal(username, password) {
-  const root = await get('SELECT * FROM usuarios_root WHERE username = ? AND activo = 1', [username]);
+  const root = await get('SELECT * FROM usuarios_root WHERE lower(username) = lower(?) AND activo = 1', [username]);
   if (root && esHashBcrypt(root.password_hash) && bcrypt.compareSync(password, root.password_hash)) {
     sesionRootActiva = true;
     sesionActual = { tipo: 'root', negocioId: null, usuarioId: root.id, rol: 'root' };
@@ -3937,7 +3937,7 @@ async function autenticarLocal(username, password) {
   const user = await get(`SELECT un.*, un.sucursal_id, n.razon_social, n.nombre_comercial, n.fecha_vencimiento, n.dias_mora, n.estado, n.whatsapp_contacto, n.licencia_codigo_confirmado, n.licencia_codigo_hash
           FROM usuarios_negocio un
           JOIN negocios n ON n.id = un.negocio_id
-          WHERE un.username = ?`, [username]);
+          WHERE lower(un.username) = lower(?)`, [username]);
   if (!user) return { success: false, encontrado: false, message: 'Usuario o contraseña incorrectos' };
   if (!user.password_hash) return { success: false, encontrado: true, message: 'Tu contraseña no está disponible en este equipo. Pide al administrador que te asigne una nueva.' };
   if (!bcrypt.compareSync(password, user.password_hash)) return { success: false, encontrado: true, message: 'Usuario o contraseña incorrectos' };
@@ -4236,7 +4236,7 @@ async function autenticarEnNube(username, password, opciones = {}) {
     const inicial = await get("SELECT valor FROM config_sistema WHERE clave = 'cloud_inicial_pendiente'");
     const necesitaRestaurar = (pendientes && String(pendientes.valor) === '1') ||
       (inicial && String(inicial.valor) === '1') ||
-      !(await get('SELECT id FROM usuarios_root WHERE username = ? LIMIT 1', [username]));
+      !(await get('SELECT id FROM usuarios_root WHERE lower(username) = lower(?) LIMIT 1', [username]));
 
     if (necesitaRestaurar) {
       const restauracion = await restaurarSistemaBloqueando();
