@@ -21,6 +21,7 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
     await setDoc(doc(db, 'negocios/NEG-A/productos/p1'), { nombre: 'Producto A' });
     await setDoc(doc(db, 'negocios/NEG-A/auth_users/u1'), { password_hash: '$2a$hash-privado', activo: 1, rol: 'admin' });
     await setDoc(doc(db, 'negocios/NEG-B/auth_users/u2'), { password_hash: '$2a$hash-privado', activo: 1, rol: 'cajero' });
+    await setDoc(doc(db, 'negocios/NEG-A/auth_users/disabled'), { password_hash: '$2a$hash-privado', activo: 0, rol: 'cajero' });
     await setDoc(doc(db, 'negocios/NEG-B'), { codigo: 'NEG-B', estado: 'ACTIVO' });
     await setDoc(doc(db, 'negocios/NEG-B/productos/p2'), { nombre: 'Producto B' });
     await setDoc(doc(db, 'sistema/principal/config/secreto'), { valor: 'solo-root' });
@@ -35,6 +36,9 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
   const tenantB = env.authenticatedContext('user-b', {
     role: 'business', businessKey: 'NEG-B', userId: 'u2', userRole: 'cajero'
   }).firestore();
+  const disabledTenant = env.authenticatedContext('disabled-user', {
+    role: 'business', businessKey: 'NEG-A', userId: 'disabled', userRole: 'cajero'
+  }).firestore();
   const root = env.authenticatedContext('root-user', { role: 'root', userId: 'root-1' }).firestore();
   const anonymous = env.unauthenticatedContext().firestore();
 
@@ -44,6 +48,7 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
   await assertFails(getDoc(doc(tenantA, 'negocios/NEG-B/productos/p2')));
   await assertFails(setDoc(doc(tenantA, 'negocios/NEG-B/productos/p3'), { nombre: 'Intruso' }));
   await assertFails(getDoc(doc(tenantB, 'negocios/NEG-A/productos/p1')));
+  await assertFails(getDoc(doc(disabledTenant, 'negocios/NEG-A/productos/p1')));
   await assertFails(getDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u1')));
   await assertFails(setDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u2'), { password_hash: 'no' }));
   await assertFails(getDoc(doc(tenantA, 'sistema/principal/config/secreto')));
