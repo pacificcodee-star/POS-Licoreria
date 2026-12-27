@@ -4187,7 +4187,7 @@ async function autenticarEnNube(username, password, opciones = {}) {
     if (opciones.rootLocal && codigo === 'UNAUTHENTICATED') {
       try {
         const migracion = await conLimiteDeTiempo(
-          firebaseSync.bootstrapRootSync(),
+          firebaseSync.bootstrapRootCredentials(username),
           CLOUD_LOGIN_TIMEOUT * 3,
           'La migración inicial de ROOT tardó demasiado'
         );
