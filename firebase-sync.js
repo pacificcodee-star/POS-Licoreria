@@ -148,6 +148,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       if (!res.ok) {
         const err = new Error((data.error && data.error.message) || `HTTP ${res.status}`);
         err.status = res.status;
+        err.code = data.error && (data.error.status || data.error.code) || null;
         throw err;
       }
       return data;
@@ -1167,6 +1168,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       projectId: cfg ? cfg.projectId : null,
       syncing: state.syncing,
       online: state.online,
+      identity: state.identity ? { ...state.identity } : null,
       lastSync: state.lastSync,
       lastError: state.lastError,
       lastCount: state.lastCount,
