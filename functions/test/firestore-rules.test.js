@@ -36,6 +36,9 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
   const tenantB = env.authenticatedContext('user-b', {
     role: 'business', businessKey: 'NEG-B', userId: 'u2', userRole: 'cajero'
   }).firestore();
+  const staleRoleTenant = env.authenticatedContext('stale-role-user', {
+    role: 'business', businessKey: 'NEG-B', userId: 'u2', userRole: 'admin'
+  }).firestore();
   const disabledTenant = env.authenticatedContext('disabled-user', {
     role: 'business', businessKey: 'NEG-A', userId: 'disabled', userRole: 'cajero'
   }).firestore();
@@ -49,6 +52,7 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
   await assertFails(setDoc(doc(tenantA, 'negocios/NEG-B/productos/p3'), { nombre: 'Intruso' }));
   await assertFails(getDoc(doc(tenantB, 'negocios/NEG-A/productos/p1')));
   await assertFails(getDoc(doc(disabledTenant, 'negocios/NEG-A/productos/p1')));
+  await assertFails(getDoc(doc(staleRoleTenant, 'negocios/NEG-B/productos/p2')));
   await assertFails(getDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u1')));
   await assertFails(setDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u2'), { password_hash: 'no' }));
   await assertFails(getDoc(doc(tenantA, 'sistema/principal/config/secreto')));
