@@ -123,3 +123,6 @@ Desde el panel ROOT (Copias de Seguridad) se puede definir una **contraseña de 
 - **Facturación electrónica (CFDI/SAT):** requiere PAC y CSD; integrar el timbrado vía API del PAC.
 - **Firebase / App Check:** mover credenciales a un backend y activar App Check en la consola de Firebase.
 - **Reglas Firestore:** sustituir el UID fijo por reglas por colección/claims cuando exista backend.
+## Seguridad Firebase multiempresa
+
+Antes de habilitar Firebase en producción, revisa [`SEGURIDAD_FIREBASE.md`](./SEGURIDAD_FIREBASE.md). La sincronización actual usa una identidad compartida y las reglas vigentes no aíslan empresas; no cambies las reglas por separado porque bloquearías el sincronizador actual. El aislamiento requiere autenticación por usuario, claims emitidos por backend y sincronización limitada al tenant autorizado.
