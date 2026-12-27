@@ -3,7 +3,8 @@
 const crypto = require('node:crypto');
 
 function normalizarUsuario(value) {
-  return String(value || '').trim().toLowerCase().slice(0, 80);
+  const username = String(value || '').trim().toLowerCase();
+  return username.length <= 80 ? username : '';
 }
 
 function validarEntrada(username, password) {
@@ -21,7 +22,8 @@ function licenciaVigente(negocio, now = new Date()) {
   if (!negocio || String(negocio.estado || '').toUpperCase() !== 'ACTIVO') return false;
   if (negocio.fecha_vencimiento) {
     const vencimiento = new Date(String(negocio.fecha_vencimiento).slice(0, 10) + 'T23:59:59.999Z');
-    if (Number.isFinite(vencimiento.getTime())) {
+    if (!Number.isFinite(vencimiento.getTime())) return false;
+    {
       vencimiento.setUTCDate(vencimiento.getUTCDate() + Math.max(0, Number(negocio.dias_mora) || 0));
       if (now > vencimiento) return false;
     }
