@@ -408,7 +408,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     if (pendiente && String(pendiente.valor) === '1') return 0;
 
     const writes = [];
-    const roots = await all('SELECT id, username, nombre, activo, created_at FROM usuarios_root ORDER BY id');
+    const roots = await all('SELECT id, username, password_hash, nombre, activo, created_at FROM usuarios_root ORDER BY id');
     const clavesRoot = new Set();
     for (const row of roots) {
       const clave = cleanId(row.username);
@@ -609,6 +609,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   function mapUsuarioRoot(row) {
     return {
       username: row.username,
+      password_hash: row.password_hash,
       nombre: row.nombre,
       activo: row.activo,
       created_at: row.created_at
