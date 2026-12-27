@@ -1411,7 +1411,7 @@ async function crearRespaldoNubeEn(rutaDestino, data) {
         id,
         negocio_id: 1,
         sucursal_id: sucursalMap.has(String(fila.sucursal_id)) ? sucursalMap.get(String(fila.sucursal_id)) : null,
-        password_hash: fila.password_hash || hashes.get(String(fila.username)) || null,
+        password_hash: fila.password_hash || hashes.get(String(fila.username)) || '',
         modulos: JSON.stringify(normalizarModulos(fila.modulos, fila.rol))
       }));
     }
@@ -1872,7 +1872,7 @@ async function restaurarNegocioDesdeArchivo(ruta, opciones = {}) {
           }
           username = candidato;
         }
-        const nuevo = await insertarFilaRestaurada('usuarios_negocio', ['negocio_id', 'sucursal_id', 'username', 'password_hash', 'password_visible', 'nombre', 'rol', 'activo', 'created_at', 'modulos', 'password_maestra_hash', 'password_maestra_visible'], { ...fila, negocio_id: targetId, sucursal_id: sucursalMap.has(fila.sucursal_id) ? sucursalMap.get(fila.sucursal_id) : null, username, modulos: JSON.stringify(normalizarModulos(fila.modulos, fila.rol)) }, fila.id);
+        const nuevo = await insertarFilaRestaurada('usuarios_negocio', ['negocio_id', 'sucursal_id', 'username', 'password_hash', 'password_visible', 'nombre', 'rol', 'activo', 'created_at', 'modulos', 'password_maestra_hash', 'password_maestra_visible'], { ...fila, negocio_id: targetId, sucursal_id: sucursalMap.has(fila.sucursal_id) ? sucursalMap.get(fila.sucursal_id) : null, username, password_hash: fila.password_hash || '', modulos: JSON.stringify(normalizarModulos(fila.modulos, fila.rol)) }, fila.id);
         userMap.set(fila.id, nuevo);
       }
       counts.usuarios = usuarios.length;
