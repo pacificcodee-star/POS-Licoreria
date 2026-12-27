@@ -246,7 +246,7 @@ exports.authenticateUser = onCall({
 
   const cuenta = await buscarCuenta(entrada.username);
   if (!cuenta || !cuenta.usuario || !cuenta.usuario.password_hash ||
-      !bcrypt.compareSync(entrada.password, String(cuenta.usuario.password_hash))) {
+      !(await bcrypt.compare(entrada.password, String(cuenta.usuario.password_hash)))) {
     throw new HttpsError('unauthenticated', 'Usuario o contraseña incorrectos.');
   }
 
