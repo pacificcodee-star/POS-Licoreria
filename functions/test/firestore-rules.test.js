@@ -19,10 +19,12 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
     const db = context.firestore();
     await setDoc(doc(db, 'negocios/NEG-A'), { codigo: 'NEG-A', estado: 'ACTIVO' });
     await setDoc(doc(db, 'negocios/NEG-A/productos/p1'), { nombre: 'Producto A' });
-    await setDoc(doc(db, 'negocios/NEG-A/auth_users/u1'), { password_hash: '$2a$hash-privado' });
+    await setDoc(doc(db, 'negocios/NEG-A/auth_users/u1'), { password_hash: '$2a$hash-privado', activo: 1, rol: 'admin' });
+    await setDoc(doc(db, 'negocios/NEG-B/auth_users/u2'), { password_hash: '$2a$hash-privado', activo: 1, rol: 'cajero' });
     await setDoc(doc(db, 'negocios/NEG-B'), { codigo: 'NEG-B', estado: 'ACTIVO' });
     await setDoc(doc(db, 'negocios/NEG-B/productos/p2'), { nombre: 'Producto B' });
     await setDoc(doc(db, 'sistema/principal/config/secreto'), { valor: 'solo-root' });
+    await setDoc(doc(db, 'sistema/principal/usuarios_root/root-1'), { username: 'root', activo: 1, password_hash: '$2a$root-hash' });
     await setDoc(doc(db, 'licencias/lic-A'), { codigo_negocio: 'NEG-A' });
     await setDoc(doc(db, 'licencias/lic-B'), { codigo_negocio: 'NEG-B' });
   });
