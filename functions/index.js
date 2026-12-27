@@ -10,6 +10,19 @@ const db = admin.firestore();
 const LOGIN_MAX_ATTEMPTS = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
+async function rootActivo(userId) {
+  if (!userId) return false;
+  const doc = await db.collection('sistema').doc('principal').collection('usuarios_root').doc(String(userId)).get();
+  return doc.exists && Number(doc.get('activo')) !== 0;
+}
+
+async function perfilTenantActivo(businessKey, userId) {
+  if (!businessKey || !userId) return null;
+  const doc = await db.collection('negocios').doc(String(businessKey)).collection('auth_users').doc(String(userId)).get();
+  if (!doc.exists || Number(doc.get('activo')) === 0) return null;
+  return doc.data();
+}
+
 async function registrarIntento(ip, username) {
   const ref = db.collection('_security_login_limits').doc(claveRateLimit(ip, username));
   const now = Date.now();
@@ -83,8 +96,8 @@ exports.migrateLegacyTenantAuthData = onCall({
   maxInstances: 2,
   timeoutSeconds: 540
 }, async (request) => {
-  if (!request.auth || request.auth.token.role !== 'root') {
-    throw new HttpsError('permission-denied', 'Solo ROOT puede ejecutar la migración de autenticación.');
+  if (!request.auth || request.auth.token.role !== 'root' || !(await rootActivo(request.auth.token.userId))) {
+    throw new HttpsError('permission-denied', 'Solo un usuario ROOT activo puede ejecutar la migración de autenticación.');
   }
 
   const markerRef = db.collection('_security_migrations').doc('auth_hashes_v1');
@@ -147,12 +160,14 @@ exports.syncTenantAuthUsers = onCall({
     throw new HttpsError('invalid-argument', 'Datos de usuarios inválidos.');
   }
 
-  const esRoot = role === 'root';
-  const esAdminTenant = role === 'business'
-    && request.auth.token.userRole === 'admin'
-    && request.auth.token.businessKey === businessKey;
-  const esUsuarioPropio = role === 'business'
-    && request.auth.token.businessKey === businessKey
+  const esRoot = role === 'root' && await rootActivo(request.auth.token.userId);
+  const perfilSesion = role === 'business' && request.auth.token.businessKey === businessKey
+    ? await perfilTenantActivo(businessKey, request.auth.token.userId)
+    : null;
+  const esAdminTenant = !!perfilSesion
+    && String(perfilSesion.rol || '') === 'admin'
+    && request.auth.token.userRole === 'admin';
+  const esUsuarioPropio = !!perfilSesion
     && !replaceAll
     && users.length === 1
     && String(users[0] && users[0].id || '') === String(request.auth.token.userId || '');
