@@ -164,8 +164,11 @@ exports.syncTenantAuthUsers = onCall({
     const id = String(user && user.id || '');
     const username = String(user && user.username || '').trim().toLowerCase();
     const passwordHash = String(user && user.password_hash || '');
-    if (!id || id.includes('/') || !username || !passwordHash.startsWith('$2')) continue;
+    if (!id || id.includes('/')) continue;
+    // Incluye IDs locales aunque el hash esté ausente en un equipo restaurado:
+    // no borrar credenciales remotas que se migraron a auth_users.
     incoming.add(id);
+    if (!username || !passwordHash.startsWith('$2')) continue;
     if (esUsuarioPropio) {
       if (id !== String(request.auth.token.userId) || username !== String(perfilPropio.username || '').toLowerCase()) {
         throw new HttpsError('permission-denied', 'Solo puedes actualizar tu propia contraseña.');
