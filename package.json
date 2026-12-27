@@ -8,8 +8,8 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis",
     "publicar": "electron-builder --win nsis && node publicar.js",
-    "check": "node --check main.js && node --check preload.js && node --check ticket-preload.js && node --check actualizaciones.js && node --check firebase-sync.js && node --check credenciales.js && node --check seguridad-respaldos.js && node --check avisos.js && node --check firma-actualizaciones.js && node --check generar-clave-actualizacion.js && node --check firmar-manifiesto.js && node --check flujos-criticos.js && node --check observabilidad.js && node --check app.js && node --check root.js && node --check login.js && node --check theme.js && node --check publicar.js",
-    "test": "node --test",
+    "check": "node --check functions/index.js && node --check functions/auth-core.js && node --check main.js && node --check preload.js && node --check ticket-preload.js && node --check actualizaciones.js && node --check firebase-sync.js && node --check credenciales.js && node --check seguridad-respaldos.js && node --check avisos.js && node --check firma-actualizaciones.js && node --check generar-clave-actualizacion.js && node --check firmar-manifiesto.js && node --check flujos-criticos.js && node --check observabilidad.js && node --check app.js && node --check root.js && node --check login.js && node --check theme.js && node --check publicar.js",
+    "test": "node --test test",
     "claves:actualizacion": "node generar-clave-actualizacion.js",
     "firmar:manifiesto": "node firmar-manifiesto.js"
   },

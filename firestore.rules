@@ -1,9 +1,76 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isRoot() {
+      return signedIn()
+        && request.auth.token.role == 'root'
+        && get(/databases/$(database)/documents/sistema/principal/usuarios_root/$(request.auth.token.userId)).data.activo == 1;
+    }
+
+    function isBusiness(businessKey) {
+      return signedIn()
+        && request.auth.token.role == 'business'
+        && request.auth.token.businessKey == businessKey
+        && get(/databases/$(database)/documents/negocios/$(businessKey)).data.estado != 'SUSPENDIDO'
+        && get(/databases/$(database)/documents/negocios/$(businessKey)/auth_users/$(request.auth.token.userId)).data.activo == 1
+        && get(/databases/$(database)/documents/negocios/$(businessKey)/auth_users/$(request.auth.token.userId)).data.rol == request.auth.token.userRole;
+    }
+
+    match /negocios/{businessKey} {
+      allow read: if isRoot() || isBusiness(businessKey);
+      // El documento principal contiene licencia y estado comercial.
+      // Solo ROOT/backend puede modificar esos campos.
+      allow write: if isRoot();
+
+      match /auth_users/{document=**} {
+        // Los hashes de contraseña solo se consultan desde Cloud Functions (Admin SDK).
+        allow read, write: if isRoot();
+      }
+
+      match /{collection}/{document=**} {
+        allow read, write: if (isRoot() || isBusiness(businessKey)) && collection != 'auth_users';
+      }
+    }
+
+    match /sistema/principal/usuarios_root/{document=**} {
+      allow read, write: if isRoot();
+    }
+
+    match /sistema/principal/config/{document=**} {
+      allow read, write: if isRoot();
+    }
+
+    match /sistema/principal/membresias/{document=**} {
+      // Catálogo global de planes: visible a negocios, modificable solo por ROOT.
+      allow read: if isRoot() || (signedIn() && request.auth.token.role == 'business');
+      allow write: if isRoot();
+    }
+
+    match /sistema/principal/notificaciones/{document=**} {
+      allow read: if isRoot();
+      allow write: if isRoot();
+    }
+
+    match /sistema/{document=**} {
+      allow read, write: if isRoot();
+    }
+
+    match /licencias/{licenseId} {
+      allow read: if isRoot()
+        || (resource.data.codigo_negocio is string && isBusiness(resource.data.codigo_negocio));
+      allow write: if isRoot();
+    }
+
+    match /_security_login_limits/{document=**} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == '7VQ3uX7vMnhD4uV6oIoD2L6ZMyg2';
+      allow read, write: if false;
     }
   }
 }

@@ -1411,7 +1411,7 @@ async function crearRespaldoNubeEn(rutaDestino, data) {
         id,
         negocio_id: 1,
         sucursal_id: sucursalMap.has(String(fila.sucursal_id)) ? sucursalMap.get(String(fila.sucursal_id)) : null,
-        password_hash: fila.password_hash || hashes.get(String(fila.username)) || null,
+        password_hash: fila.password_hash || hashes.get(String(fila.username)) || '',
         modulos: JSON.stringify(normalizarModulos(fila.modulos, fila.rol))
       }));
     }
@@ -1872,7 +1872,7 @@ async function restaurarNegocioDesdeArchivo(ruta, opciones = {}) {
           }
           username = candidato;
         }
-        const nuevo = await insertarFilaRestaurada('usuarios_negocio', ['negocio_id', 'sucursal_id', 'username', 'password_hash', 'password_visible', 'nombre', 'rol', 'activo', 'created_at', 'modulos', 'password_maestra_hash', 'password_maestra_visible'], { ...fila, negocio_id: targetId, sucursal_id: sucursalMap.has(fila.sucursal_id) ? sucursalMap.get(fila.sucursal_id) : null, username, modulos: JSON.stringify(normalizarModulos(fila.modulos, fila.rol)) }, fila.id);
+        const nuevo = await insertarFilaRestaurada('usuarios_negocio', ['negocio_id', 'sucursal_id', 'username', 'password_hash', 'password_visible', 'nombre', 'rol', 'activo', 'created_at', 'modulos', 'password_maestra_hash', 'password_maestra_visible'], { ...fila, negocio_id: targetId, sucursal_id: sucursalMap.has(fila.sucursal_id) ? sucursalMap.get(fila.sucursal_id) : null, username, password_hash: fila.password_hash || '', modulos: JSON.stringify(normalizarModulos(fila.modulos, fila.rol)) }, fila.id);
         userMap.set(fila.id, nuevo);
       }
       counts.usuarios = usuarios.length;
@@ -2648,18 +2648,44 @@ function initDb() {
 }
 
 async function migrarCredencialesV1() {
-  const tablas = [
-    ['usuarios_negocio', ['password_visible', 'password_maestra_visible']],
-    ['negocios', ['password_maestra_visible', 'licencia_codigo_visible']]
+  const campos = [
+    ['usuarios_negocio', 'id', 'password_visible'],
+    ['usuarios_negocio', 'id', 'password_maestra_visible'],
+    ['negocios', 'id', 'password_maestra_visible'],
+    ['negocios', 'id', 'licencia_codigo_visible'],
+    ['config_sistema', 'id', 'valor']
   ];
-  for (const [tabla, columnas] of tablas) {
-    for (const columna of columnas) {
-      const filas = await all(`SELECT id, ${columna} AS valor FROM ${tabla} WHERE ${columna} LIKE 'enc:v1:%'`);
-      for (const fila of filas) {
-        const texto = descifrar(fila.valor);
-        if (!texto) continue;
-        await run(`UPDATE ${tabla} SET ${columna}=? WHERE id=?`, [cifrar(texto), fila.id]);
+
+  for (const [tabla, clave, columna] of campos) {
+    const filas = await all(
+      `SELECT ${clave} AS id, ${columna} AS valor FROM ${tabla} WHERE ${columna} LIKE 'enc:v1:%'`
+    );
+    for (const fila of filas) {
+      const texto = descifrar(fila.valor);
+      if (!texto) {
+        throw new Error(`No se pudo descifrar una credencial heredada en ${tabla}.`);
       }
+
+      const cifrado = cifrar(texto);
+      if (typeof cifrado !== 'string' || !cifrado.startsWith('enc:v2:')) {
+        throw new Error('No está disponible la clave local para completar la migración segura de credenciales.');
+      }
+
+      await run(`UPDATE ${tabla} SET ${columna}=? WHERE ${clave}=?`, [cifrado, fila.id]);
+      const verificacion = await get(
+        `SELECT ${columna} AS valor FROM ${tabla} WHERE ${clave}=?`,
+        [fila.id]
+      );
+      if (!verificacion || verificacion.valor !== cifrado || descifrar(verificacion.valor) !== texto) {
+        throw new Error(`No se pudo verificar la migración de credenciales en ${tabla}.`);
+      }
+    }
+
+    const pendientes = await get(
+      `SELECT COUNT(*) AS total FROM ${tabla} WHERE ${columna} LIKE 'enc:v1:%'`
+    );
+    if (pendientes && Number(pendientes.total) > 0) {
+      throw new Error(`Quedaron credenciales heredadas sin migrar en ${tabla}.`);
     }
   }
 }
@@ -3897,7 +3923,7 @@ async function verificarBloqueoSesionActiva() {
 }
 
 async function autenticarLocal(username, password) {
-  const root = await get('SELECT * FROM usuarios_root WHERE username = ? AND activo = 1', [username]);
+  const root = await get('SELECT * FROM usuarios_root WHERE lower(username) = lower(?) AND activo = 1', [username]);
   if (root && esHashBcrypt(root.password_hash) && bcrypt.compareSync(password, root.password_hash)) {
     sesionRootActiva = true;
     sesionActual = { tipo: 'root', negocioId: null, usuarioId: root.id, rol: 'root' };
@@ -3911,7 +3937,7 @@ async function autenticarLocal(username, password) {
   const user = await get(`SELECT un.*, un.sucursal_id, n.razon_social, n.nombre_comercial, n.fecha_vencimiento, n.dias_mora, n.estado, n.whatsapp_contacto, n.licencia_codigo_confirmado, n.licencia_codigo_hash
           FROM usuarios_negocio un
           JOIN negocios n ON n.id = un.negocio_id
-          WHERE un.username = ?`, [username]);
+          WHERE lower(un.username) = lower(?)`, [username]);
   if (!user) return { success: false, encontrado: false, message: 'Usuario o contraseña incorrectos' };
   if (!user.password_hash) return { success: false, encontrado: true, message: 'Tu contraseña no está disponible en este equipo. Pide al administrador que te asigne una nueva.' };
   if (!bcrypt.compareSync(password, user.password_hash)) return { success: false, encontrado: true, message: 'Usuario o contraseña incorrectos' };
@@ -4142,73 +4168,158 @@ async function sincronizarCredencialUsuarioDesdeNube(negocioLocal, negocioNube, 
 }
 
 // valida usuario/contraseña en la nube y restaura los datos de ese usuario
-async function autenticarEnNube(username, password) {
+async function autenticarEnNube(username, password, opciones = {}) {
   if (!nubeDisponible()) return null;
-  let candidatos;
+
+  let cuenta;
   try {
-    candidatos = await conLimiteDeTiempo(firebaseSync.buscarCandidatos(username), CLOUD_LOGIN_TIMEOUT, 'La nube no respondió');
-  } catch (_) {
-    // sin internet: el primer inicio en un equipo nuevo no puede validar contra la nube
-    return { sinConexion: true };
-  }
+    cuenta = await conLimiteDeTiempo(
+      firebaseSync.authenticateUser(username, password),
+      CLOUD_LOGIN_TIMEOUT,
+      'La nube no respondió'
+    );
+  } catch (error) {
+    const codigo = String(error && error.code || '').toUpperCase();
+    const estado = Number(error && error.status) || 0;
 
-  for (const candidato of candidatos) {
-    const hash = candidato.usuario && candidato.usuario.password_hash;
-    if (!esHashBcrypt(hash) || !bcrypt.compareSync(password, hash)) continue;
-
-    if (candidato.tipo === 'root') {
-      if (Number(candidato.usuario.activo) === 0) {
-        return { success: false, credencialValida: true, message: 'Tu usuario ROOT está inactivo. Contacta al administrador para activarlo.' };
+    // Migración de una instalación ROOT ya existente: se publica una sola vez
+    // el hash bcrypt local mediante el canal antiguo y luego se exige token ROOT.
+    if (opciones.rootLocal && codigo === 'UNAUTHENTICATED') {
+      try {
+        const migracion = await conLimiteDeTiempo(
+          firebaseSync.bootstrapRootCredentials(username),
+          CLOUD_LOGIN_TIMEOUT * 3,
+          'La migración inicial de ROOT tardó demasiado'
+        );
+        if (migracion && migracion.success) {
+          cuenta = await conLimiteDeTiempo(
+            firebaseSync.authenticateUser(username, password),
+            CLOUD_LOGIN_TIMEOUT,
+            'La nube no respondió después de migrar ROOT'
+          );
+        } else {
+          return { success: false, message: 'No se pudo preparar la autenticación segura de ROOT: ' + ((migracion && migracion.error) || 'sin detalles') };
+        }
+      } catch (migracionError) {
+        if (!migracionError.status && !migracionError.code) return { sinConexion: true };
+        return { success: false, message: 'No se pudo validar ROOT en Firebase: ' + (migracionError.message || 'error de autenticación') };
       }
-      const res = await restaurarSistemaBloqueando();
-      if (!res.success) {
-        return { success: false, message: 'Tu usuario ROOT existe en la nube, pero no se pudo restaurar el sistema: ' + (res.error || 'intenta de nuevo') };
-      }
-      const despues = await autenticarLocal(username, password);
-      if (despues.success) return Object.assign(despues, { restauradoSistema: true });
-      return { success: false, message: 'El sistema se restauró, pero no se pudo validar tu usuario ROOT. Intenta iniciar sesión de nuevo.' };
-    }
-
-    const datosNube = candidato.negocio || {};
-    const bloqueo = evaluarAccesoNegocio(datosNube, candidato.usuario);
-    if (bloqueo) return bloqueo;
-
-    const localNegocio = datosNube.codigo ? await get('SELECT * FROM negocios WHERE codigo = ?', [datosNube.codigo]) : null;
-    const inicial = await get("SELECT valor FROM config_sistema WHERE clave = 'cloud_inicial_pendiente'");
-    const equipoNuevo = !!(inicial && String(inicial.valor) === '1');
-    const pendiente = localNegocio ? await negocioEstaPendienteEnNube(localNegocio.id) : false;
-
-    let restaurado = null;
-    if (!localNegocio || pendiente || equipoNuevo) {
-      // este equipo no tiene los datos del negocio: se descargan completos
-      const res = await restaurarNegocioBloqueando(candidato.negocio.key);
-      if (!res.success) {
-        return { success: false, message: 'Tu usuario existe en la nube, pero no se pudieron restaurar tus datos: ' + (res.error || 'intenta de nuevo') };
-      }
-      restaurado = res.negocio;
+    } else if ((!estado && !codigo) || estado === 404 || estado === 503 || estado === 504) {
+      try { firebaseSync.clearIdentity(); } catch (_) {}
+      return { sinConexion: true };
     } else {
-      // el negocio ya está en este equipo: solo se actualiza el acceso, sin tocar ventas locales
-      const aplicado = await sincronizarCredencialUsuarioDesdeNube(localNegocio, datosNube, candidato.usuario);
-      if (!aplicado) {
-        return { success: false, message: 'Tu usuario existe en la nube, pero su contraseña no está disponible. Pide al administrador que te asigne una nueva.' };
+      return {
+        success: false,
+        credencialValida: codigo === 'UNAUTHENTICATED',
+        message: codigo === 'PERMISSION_DENIED'
+          ? (error.message || 'El usuario o el negocio no tienen permiso para acceder.')
+          : (codigo === 'UNAUTHENTICATED' ? 'Usuario o contraseña incorrectos.' : (error.message || 'No se pudo validar el acceso en la nube.'))
+      };
+    }
+  }
+
+  if (!cuenta || !cuenta.role) {
+    return { success: false, message: 'Firebase no devolvió una identidad válida.' };
+  }
+
+  if (cuenta.role === 'root') {
+    try {
+      await firebaseSync.migrateLegacyTenantAuthData();
+    } catch (error) {
+      return {
+        success: false,
+        message: 'ROOT fue autenticado, pero no se pudo proteger la colección de usuarios antiguos: ' + (error.message || 'error de migración')
+      };
+    }
+
+    const pendientes = await get("SELECT valor FROM config_sistema WHERE clave = 'cloud_sistema_pendiente'");
+    const inicial = await get("SELECT valor FROM config_sistema WHERE clave = 'cloud_inicial_pendiente'");
+    const necesitaRestaurar = (pendientes && String(pendientes.valor) === '1') ||
+      (inicial && String(inicial.valor) === '1') ||
+      !(await get('SELECT id FROM usuarios_root WHERE lower(username) = lower(?) LIMIT 1', [username]));
+
+    if (necesitaRestaurar) {
+      const restauracion = await restaurarSistemaBloqueando();
+      if (!restauracion || !restauracion.success) {
+        return { success: false, message: 'ROOT fue autenticado, pero no se pudo restaurar el sistema: ' + ((restauracion && restauracion.error) || 'intenta nuevamente') };
       }
     }
 
-    const despues = await autenticarLocal(username, password);
-    if (despues.success) {
-      const extra = { restaurado: !!restaurado, soloAcceso: !restaurado };
-      if (restaurado) extra.negocioRestaurado = restaurado;
-      return Object.assign(despues, extra);
+    const local = await autenticarLocal(username, password);
+    if (!local.success || local.tipo !== 'root') {
+      return { success: false, message: 'La cuenta ROOT de la nube fue validada, pero no se pudo sincronizar la sesión local. Cierra e inicia sesión nuevamente.' };
     }
-    return { success: false, message: despues.message || 'No se pudo validar tu usuario después de restaurar.' };
+    return Object.assign(local, { restauradoSistema: !!necesitaRestaurar });
   }
-  return null;
+
+  if (cuenta.role !== 'business' || !cuenta.businessKey || !cuenta.user) {
+    return { success: false, message: 'La cuenta de negocio no tiene una identidad completa.' };
+  }
+
+  const codigoNegocio = String(cuenta.business.codigo || cuenta.businessKey);
+  let negocioLocal = await get('SELECT * FROM negocios WHERE codigo = ? LIMIT 1', [codigoNegocio]);
+  const inicial = await get("SELECT valor FROM config_sistema WHERE clave = 'cloud_inicial_pendiente'");
+  const equipoNuevo = !!(inicial && String(inicial.valor) === '1');
+  const pendiente = negocioLocal ? await negocioEstaPendienteEnNube(negocioLocal.id) : false;
+  let restaurado = false;
+
+  if (!negocioLocal || pendiente || equipoNuevo) {
+    const resultado = await restaurarNegocioBloqueando(cuenta.businessKey);
+    if (!resultado || !resultado.success) {
+      return { success: false, message: 'El usuario fue autenticado, pero no se pudieron restaurar los datos del negocio: ' + ((resultado && resultado.error) || 'intenta nuevamente') };
+    }
+    restaurado = true;
+    negocioLocal = await get('SELECT * FROM negocios WHERE codigo = ? LIMIT 1', [codigoNegocio]);
+  }
+
+  if (!negocioLocal) {
+    return { success: false, message: 'No se encontró el negocio después de la restauración.' };
+  }
+
+  const usuarioLocal = await get(
+    'SELECT id FROM usuarios_negocio WHERE negocio_id = ? AND lower(username) = lower(?) LIMIT 1',
+    [negocioLocal.id, cuenta.user.username || username]
+  );
+  if (!usuarioLocal) {
+    return { success: false, message: 'El usuario autenticado no existe dentro de los datos locales del negocio.' };
+  }
+
+  // El backend nunca devuelve hashes. La contraseña ya fue verificada por
+  // Firebase; se actualiza el hash local con bcrypt para mantener el acceso offline.
+  await run(
+    'UPDATE usuarios_negocio SET password_hash = ?, nombre = ?, rol = ?, activo = ?, modulos = ? WHERE id = ? AND negocio_id = ?',
+    [
+      bcrypt.hashSync(password, 10),
+      cuenta.user.nombre || '',
+      cuenta.user.rol || 'cajero',
+      Number(cuenta.user.activo) === 0 ? 0 : 1,
+      JSON.stringify(normalizarModulos(cuenta.user.modulos, cuenta.user.rol)),
+      usuarioLocal.id,
+      negocioLocal.id
+    ]
+  );
+
+  await run(
+    'UPDATE negocios SET estado = ?, fecha_vencimiento = ?, dias_mora = ? WHERE id = ?',
+    [
+      cuenta.business.estado || negocioLocal.estado,
+      cuenta.business.fecha_vencimiento || negocioLocal.fecha_vencimiento,
+      cuenta.business.dias_mora === undefined ? negocioLocal.dias_mora : cuenta.business.dias_mora,
+      negocioLocal.id
+    ]
+  );
+
+  const local = await autenticarLocal(username, password);
+  if (!local.success) return local;
+  return Object.assign(local, { restaurado, soloAcceso: !restaurado });
 }
 
 function limpiarSesion() {
   vistaRootActiva = null;
   sesionActual = { tipo: null, negocioId: null, usuarioId: null, rol: null };
   sesionRootActiva = false;
+  // Evita que una sesión anterior siga sincronizando al volver a la pantalla de acceso.
+  try { if (firebaseSync) firebaseSync.clearIdentity(); } catch (_) {}
 }
 
 // Mantiene disponibles en ROOT las tarifas colombianas de uso común y asigna
@@ -4366,27 +4477,20 @@ async function procesarLogin(nombre, password) {
   const local = await autenticarLocal(nombre, password);
 
   if (local.success) {
-    if (firebaseSync) firebaseSync.notifyChange({ urgent: true, full: true });
-    if (local.tipo === 'root') {
-      const restaurado = await restaurarSistemaSiProcede();
-      if (restaurado && restaurado.success) {
-        limpiarSesion();
-        const despues = await autenticarLocal(nombre, password);
-        if (despues.success && despues.tipo === 'root') {
-          return Object.assign(despues, {
-            restauradoSistema: true,
-            avisoRestauracion: 'Sistema restaurado desde la nube. Usa las credenciales ROOT vigentes.'
-          });
-        }
-        return {
-          success: false,
-          encontrado: true,
-          message: 'El sistema fue restaurado desde la nube. Vuelve a iniciar sesión con el usuario y la contraseña ROOT de la nube.'
-        };
+    const nube = await autenticarEnNube(nombre, password, { rootLocal: local.tipo === 'root' });
+    if (nube && nube.sinConexion) return local;
+    if (nube && !nube.success) return nube;
+    if (nube && nube.success) {
+      if (firebaseSync) firebaseSync.notifyChange({ urgent: true, full: true });
+      if (nube.restauradoSistema && local.tipo === 'root') {
+        return Object.assign(nube, {
+          avisoRestauracion: 'Sistema restaurado desde la nube. Usa las credenciales ROOT vigentes.'
+        });
       }
-      if (restaurado && restaurado.error) {
-        return Object.assign(local, { avisoRestauracion: 'No se pudo restaurar automáticamente: ' + restaurado.error });
-      }
+      if (nube.restaurado) return Object.assign(local, {
+        restaurado: true,
+        avisoRestauracion: 'Los datos del negocio se restauraron desde la nube.'
+      });
     }
     return local;
   }
@@ -4395,15 +4499,11 @@ async function procesarLogin(nombre, password) {
 
   const nube = await autenticarEnNube(nombre, password);
   if (nube && nube.sinConexion) {
-    // si el usuario ya está en este equipo, la falta de internet no le impide entrar (ya se validó arriba)
-    if (!local.encontrado) {
-      return {
-        success: false,
-        sinConexion: true,
-        message: 'Este equipo todavía no tiene tus datos. Conéctate a internet para el primer inicio de sesión; después podrás entrar sin conexión.'
-      };
-    }
-    return local;
+    return {
+      success: false,
+      sinConexion: true,
+      message: 'Este equipo todavía no tiene tus datos. Conéctate a internet para el primer inicio de sesión; después podrás entrar sin conexión.'
+    };
   }
   if (nube && nube.success && firebaseSync) firebaseSync.notifyChange({ urgent: true, full: true });
   return nube || local;
@@ -7882,12 +7982,29 @@ async function puedeGestionarSucursales(negocioId) {
 
 ipcMain.handle('sucursales-permisos', async (event, negocioId) => {
   const puedeVer = await sesionPuedeModulo(negocioId, 'sucursales');
-  const maxAdicionales = await limiteSucursalesNegocio(negocioId);
-  const conteo = await get('SELECT COUNT(*) AS c FROM sucursales WHERE negocio_id = ? AND es_principal = 0', [negocioId]);
+
+  // No consultar ni devolver metadatos de un negocio si la sesión no puede verlo.
+  if (!puedeVer) {
+    return {
+      puedeVer: false,
+      puedeEditar: false,
+      esPrincipal: false,
+      sucursalId: null,
+      maxAdicionales: 0,
+      registradas: 0
+    };
+  }
+
+  const idNegocio = Number(negocioId);
+  const maxAdicionales = await limiteSucursalesNegocio(idNegocio);
+  const conteo = await get(
+    'SELECT COUNT(*) AS c FROM sucursales WHERE negocio_id = ? AND es_principal = 0',
+    [idNegocio]
+  );
   return {
-    puedeVer,
-    puedeEditar: puedeVer && await puedeGestionarSucursales(negocioId),
-    esPrincipal: await sesionEsAdminPrincipal(negocioId),
+    puedeVer: true,
+    puedeEditar: await puedeGestionarSucursales(idNegocio),
+    esPrincipal: await sesionEsAdminPrincipal(idNegocio),
     sucursalId: sucursalIdSesion(),
     maxAdicionales,
     registradas: Number(conteo && conteo.c) || 0
