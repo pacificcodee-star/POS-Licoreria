@@ -30,7 +30,7 @@ test('emite claims estrictos y UIDs no reversibles', () => {
   const root = claimsPara('root', null, { id: 1 });
   const tenant = claimsPara('business', 'NEG-123', { id: 8, sucursal_id: 3 });
   assert.deepEqual(root, { role: 'root', userId: '1' });
-  assert.deepEqual(tenant, { role: 'business', businessKey: 'NEG-123', userId: '8', sucursalId: '3' });
+  assert.deepEqual(tenant, { role: 'business', businessKey: 'NEG-123', userId: '8', userRole: 'cajero', sucursalId: '3' });
   assert.match(uidSeguro('business', 'NEG-123', 8), /^licorpos_[a-f0-9]{48}$/);
   assert.notEqual(uidSeguro('business', 'NEG-123', 8), uidSeguro('business', 'NEG-456', 8));
 });
