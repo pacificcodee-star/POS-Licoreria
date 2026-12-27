@@ -132,15 +132,26 @@ exports.syncTenantAuthUsers = onCall({
   const role = request.auth.token.role;
   const businessKey = String(request.data && request.data.businessKey || '');
   const users = request.data && request.data.users;
+  const replaceAll = request.data && request.data.replaceAll === true;
   if (!businessKey || !Array.isArray(users) || users.length > 1000) {
     throw new HttpsError('invalid-argument', 'Datos de usuarios inválidos.');
   }
-  if (role !== 'root' && !(role === 'business' && request.auth.token.userRole === 'admin' && request.auth.token.businessKey === businessKey)) {
-    throw new HttpsError('permission-denied', 'No puedes sincronizar usuarios de otro negocio.');
+
+  const esRoot = role === 'root';
+  const esAdminTenant = role === 'business'
+    && request.auth.token.userRole === 'admin'
+    && request.auth.token.businessKey === businessKey;
+  const esUsuarioPropio = role === 'business'
+    && request.auth.token.businessKey === businessKey
+    && !replaceAll
+    && users.length === 1
+    && String(users[0] && users[0].id || '') === String(request.auth.token.userId || '');
+
+  if (!(esRoot || esAdminTenant || esUsuarioPropio) || (replaceAll && !(esRoot || esAdminTenant))) {
+    throw new HttpsError('permission-denied', 'No puedes sincronizar credenciales de otros usuarios o negocios.');
   }
 
   const ref = db.collection('negocios').doc(businessKey).collection('auth_users');
-  const existing = await ref.get();
   const incoming = new Set();
   const operations = [];
   for (const user of users) {
@@ -159,9 +170,14 @@ exports.syncTenantAuthUsers = onCall({
       modulos: user.modulos || null
     }, { merge: true }));
   }
-  for (const doc of existing.docs) {
-    if (!incoming.has(doc.id)) operations.push((batch) => batch.delete(doc.ref));
+
+  if (replaceAll) {
+    const existing = await ref.get();
+    for (const doc of existing.docs) {
+      if (!incoming.has(doc.id)) operations.push((batch) => batch.delete(doc.ref));
+    }
   }
+
   for (let i = 0; i < operations.length; i += 400) {
     const batch = db.batch();
     operations.slice(i, i + 400).forEach((operation) => operation(batch));
