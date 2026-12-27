@@ -49,7 +49,7 @@ service cloud.firestore {
     }
 
     match /sistema/principal/notificaciones/{document=**} {
-      allow read: if isRoot() || (signedIn() && request.auth.token.role == 'business');
+      allow read: if isRoot();
       allow write: if isRoot();
     }
 
