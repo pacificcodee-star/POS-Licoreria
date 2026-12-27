@@ -23,6 +23,8 @@ test('acepta una entrada válida sin alterar la contraseña', () => {
 test('rechaza negocios suspendidos o con licencia vencida', () => {
   const now = new Date('2026-12-27T12:00:00Z');
   assert.equal(licenciaVigente({ estado: 'SUSPENDIDO' }, now), false);
+  assert.equal(licenciaVigente({ estado: 'INACTIVO' }, now), false);
+  assert.equal(licenciaVigente({ estado: 'ACTIVO' }, now), true);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-01', dias_mora: 0 }, now), false);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-30', dias_mora: 0 }, now), true);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-25', dias_mora: 5 }, now), true);
@@ -33,6 +35,7 @@ test('emite claims estrictos y UIDs no reversibles', () => {
   const root = claimsPara('root', null, { id: 1 });
   const tenant = claimsPara('business', 'NEG-123', { id: 8, sucursal_id: 3 });
   assert.deepEqual(root, { role: 'root', userId: '1' });
+  assert.deepEqual(claimsPara('root', null, { id: 1, username: '  Admin.ROOT ' }), { role: 'root', userId: 'admin.root' });
   assert.deepEqual(tenant, { role: 'business', businessKey: 'NEG-123', userId: '8', userRole: 'cajero', sucursalId: '3' });
   assert.match(uidSeguro('business', 'NEG-123', 8), /^licorpos_[a-f0-9]{48}$/);
   assert.notEqual(uidSeguro('business', 'NEG-123', 8), uidSeguro('business', 'NEG-456', 8));
