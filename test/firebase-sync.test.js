@@ -7,27 +7,38 @@ const os = require('node:os');
 const path = require('node:path');
 const { createFirebaseSync } = require('../firebase-sync');
 
-test('renueva la autenticación cuando cambian las credenciales de sincronización', async (t) => {
+async function crearSync(t, role = 'root') {
   const carpeta = await fs.mkdtemp(path.join(os.tmpdir(), 'licorpos-firebase-'));
-  const config = {
+  await fs.writeFile(path.join(carpeta, 'firebase-config.json'), JSON.stringify({
     apiKey: 'api-key-de-prueba',
-    projectId: 'proyecto-de-prueba',
+    projectId: 'licorpos-test',
     databaseId: '(default)'
-  };
-  await fs.writeFile(path.join(carpeta, 'firebase-config.json'), JSON.stringify(config));
+  }));
 
-  let password = 'primera-clave-segura';
-  let logins = 0;
   const fetchOriginal = global.fetch;
+  const requests = [];
+  let loginCount = 0;
   global.fetch = async (url, options = {}) => {
-    if (String(url).includes('accounts:signInWithPassword')) {
-      logins++;
+    requests.push({ url: String(url), options });
+    if (String(url).includes('cloudfunctions.net/authenticateUser')) {
+      loginCount++;
       const body = JSON.parse(options.body || '{}');
-      assert.equal(body.email, 'sync@example.test');
-      assert.equal(body.password, password);
+      assert.equal(body.data.username, 'usuario');
+      assert.equal(body.data.password, 'clave');
       return new Response(JSON.stringify({
-        idToken: 'token-' + logins,
-        refreshToken: 'refresh-' + logins,
+        result: {
+          customToken: 'custom-token',
+          role,
+          businessKey: role === 'business' ? 'NEG-A' : null,
+          userId: '1',
+          user: { id: '1', username: 'usuario', rol: role === 'root' ? 'root' : 'admin' }
+        }
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (String(url).includes('accounts:signInWithCustomToken')) {
+      return new Response(JSON.stringify({
+        idToken: 'id-token-' + loginCount,
+        refreshToken: 'refresh-token-' + loginCount,
         expiresIn: '3600'
       }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
@@ -51,20 +62,34 @@ test('renueva la autenticación cuando cambian las credenciales de sincronizaci�
     get: async () => null,
     all: async () => [],
     run: async () => ({ changes: 0 }),
-    getCredentials: async () => ({
-      syncEmail: 'sync@example.test',
-      syncPassword: password
-    })
+    getCredentials: async () => ({})
   });
-
   assert.equal(sync.loadConfig(), true);
-  await sync.listBusinesses();
-  assert.equal(logins, 1, 'la primera consulta debe iniciar sesión');
+  return { sync, requests };
+}
 
-  await sync.listBusinesses();
-  assert.equal(logins, 1, 'las mismas credenciales deben reutilizar el token vigente');
+test('no sincroniza ni consulta negocios antes de autenticar', async (t) => {
+  const { sync } = await crearSync(t);
+  const result = await sync.syncNow();
+  assert.equal(result.authRequired, true);
+  await assert.rejects(() => sync.listBusinesses(), /Solo ROOT/);
+});
 
-  password = 'segunda-clave-segura';
+test('autentica con custom token y limita el listado global a ROOT', async (t) => {
+  const { sync, requests } = await crearSync(t, 'root');
+  const auth = await sync.authenticateUser('usuario', 'clave');
+  assert.equal(auth.role, 'root');
   await sync.listBusinesses();
-  assert.equal(logins, 2, 'un cambio de contraseña debe descartar el token y el refresh token anteriores');
+  const firestore = requests.find((r) => r.url.includes('firestore.googleapis.com'));
+  assert.ok(firestore);
+  assert.equal(firestore.options.headers.Authorization, 'Bearer id-token-1');
+  sync.clearIdentity();
+  await assert.rejects(() => sync.listBusinesses(), /Solo ROOT/);
+});
+
+test('una identidad de negocio no puede enumerar ni consultar otro negocio', async (t) => {
+  const { sync } = await crearSync(t, 'business');
+  await sync.authenticateUser('usuario', 'clave');
+  await assert.rejects(() => sync.listBusinesses(), /Solo ROOT/);
+  await assert.rejects(() => sync.fetchBusinessData('NEG-B'), /No tienes permiso/);
 });
