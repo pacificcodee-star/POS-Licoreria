@@ -4471,6 +4471,7 @@ async function procesarLogin(nombre, password) {
     if (nube && nube.sinConexion) return local;
     if (nube && !nube.success) return nube;
     if (nube && nube.success) {
+      if (firebaseSync) firebaseSync.notifyChange({ urgent: true, full: true });
       if (nube.restauradoSistema && local.tipo === 'root') {
         return Object.assign(nube, {
           avisoRestauracion: 'Sistema restaurado desde la nube. Usa las credenciales ROOT vigentes.'
