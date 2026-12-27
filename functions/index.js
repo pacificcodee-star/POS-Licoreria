@@ -41,10 +41,9 @@ async function buscarCuenta(username) {
     // Compatibilidad gradual: si el usuario aún no migró, el backend copia
     // únicamente su registro desde la colección antigua protegida por Admin SDK.
     if (!userMatches.length) {
-      const legacy = await negocioDoc.ref.collection('usuarios')
-        .where('username', '==', username).limit(1).get();
-      if (!legacy.empty) {
-        const legacyDoc = legacy.docs[0];
+      const legacy = await negocioDoc.ref.collection('usuarios').get();
+      const legacyDoc = legacy.docs.find((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
+      if (legacyDoc) {
         const legacyData = legacyDoc.data();
         if (legacyData.password_hash) {
           const safe = {
@@ -87,7 +86,7 @@ exports.syncTenantAuthUsers = onCall({
   if (!businessKey || !Array.isArray(users) || users.length > 1000) {
     throw new HttpsError('invalid-argument', 'Datos de usuarios inválidos.');
   }
-  if (role !== 'root' && !(role === 'business' && request.auth.token.businessKey === businessKey)) {
+  if (role !== 'root' && !(role === 'business' && request.auth.token.userRole === 'admin' && request.auth.token.businessKey === businessKey)) {
     throw new HttpsError('permission-denied', 'No puedes sincronizar usuarios de otro negocio.');
   }
 
