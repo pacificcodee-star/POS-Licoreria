@@ -1,0 +1,64 @@
+name: Firebase Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_functions:
+        description: "Desplegar Cloud Functions"
+        type: boolean
+        required: true
+        default: true
+      deploy_rules:
+        description: "Activar reglas Firestore multiempresa (solo tras migrar todas las instalaciones)"
+        type: boolean
+        required: true
+        default: false
+      confirm_rules:
+        description: "Escribe MIGRATED_ALL_CLIENTS para autorizar el despliegue de reglas"
+        type: string
+        required: false
+        default: ""
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verificar credenciales de despliegue
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Configura el secreto FIREBASE_SERVICE_ACCOUNT en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Instalar Firebase CLI
+        run: npm install --global firebase-tools@14.2.1
+
+      - name: Desplegar Cloud Functions
+        if: ${{ inputs.deploy_functions }}
+        run: firebase deploy --only functions --project licorpos-261102-9187 --non-interactive
+
+      - name: Validar autorización para reglas
+        if: ${{ inputs.deploy_rules }}
+        env:
+          CONFIRM_RULES: ${{ inputs.confirm_rules }}
+        run: |
+          if [ "$CONFIRM_RULES" != "MIGRATED_ALL_CLIENTS" ]; then
+            echo "::error::No se autoriza activar reglas sin confirmar la migración de todas las instalaciones."
+            exit 1
+          fi
+
+      - name: Desplegar reglas Firestore multiempresa
+        if: ${{ inputs.deploy_rules }}
+        run: firebase deploy --only firestore:rules --project licorpos-261102-9187 --non-interactive
