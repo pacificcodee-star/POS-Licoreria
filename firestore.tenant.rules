@@ -44,7 +44,8 @@ service cloud.firestore {
     }
 
     match /sistema/principal/membresias/{document=**} {
-      allow read: if isRoot();
+      // Catálogo global de planes: visible a negocios, modificable solo por ROOT.
+      allow read: if isRoot() || (signedIn() && request.auth.token.role == 'business');
       allow write: if isRoot();
     }
 
