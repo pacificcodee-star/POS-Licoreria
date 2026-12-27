@@ -1,66 +1,46 @@
 # Plan de cierre de seguridad de Firebase y multiempresa
 
-## Estado actual: pendiente crítico antes de producción
+## Estado del código
 
-La aplicación usa una cuenta de Firebase Authentication compartida para sincronizar. Las reglas actuales de Firestore autorizan a un único UID fijo y, por tanto, cualquier instalación que consiga esa sesión puede leer y escribir todas las empresas. Los filtros por `negocio_id` de SQLite protegen las operaciones locales, pero no constituyen una frontera de seguridad en Firestore.
+La rama `security/fix-sucursales-permissions` ya contiene la migración principal del cliente y backend:
 
-**No se debe cambiar solamente `firestore.rules`**: el cliente actual sincroniza varias empresas con el mismo token y no emite claims de tenant. Una regla tenant-aware bloquearía al cliente actual y dejaría la sincronización rota. Tampoco se debe conservar el UID fijo como excepción de compatibilidad: eso mantendría abierta la exposición.
+- `functions/authenticateUser`: valida usuario/contraseña en Cloud Functions, comprueba estado/licencia y emite custom tokens con claims ROOT o de un único negocio.
+- `functions/syncTenantAuthUsers`: sincroniza hashes de login en `auth_users`; solo ROOT o el administrador del mismo negocio puede ejecutarlo.
+- `functions/migrateLegacyTenantAuthData`: solo ROOT puede copiar los hashes antiguos a `auth_users` y retirar `password_hash` de los documentos antiguos.
+- Electron intercambia el custom token por un ID token, mantiene el refresh token en memoria, limpia la identidad al cerrar sesión y no sincroniza antes de autenticarse.
+- ROOT sincroniza el sistema y los negocios; un usuario de negocio solo sincroniza su `businessKey`.
+- Los hashes de login no se publican en los documentos `usuarios`; se guardan en `auth_users`, que las reglas Firestore no permiten leer desde el cliente.
+- Se conserva `firestore.legacy.rules` para documentar las reglas anteriores. El archivo que se desplegará cuando se autorice la migración es `firestore.rules`.
 
-## Avance de implementación en esta rama
+**El código está preparado, pero la producción todavía no está migrada ni desplegada.** Cambiar las reglas remotas antes de actualizar las instalaciones puede interrumpir la sincronización de los clientes antiguos.
 
-- Se añadió `functions/authenticateUser`, callable en `us-central1`, que valida credenciales bcrypt en el backend, aplica límite básico de intentos, verifica estado/licencia y emite Firebase custom tokens con claims ROOT o de un único negocio.
-- Se añadió `functions/auth-core.js` con helpers aislados y pruebas unitarias.
-- Se añadió `firestore.tenant.rules` como propuesta de reglas con denegación por defecto. **No está activada en `firebase.json` ni desplegada** porque el cliente Electron todavía debe migrarse a los custom tokens y separar las operaciones ROOT de las de negocio.
-- La sincronización de ROOT ahora incluye el hash bcrypt en los documentos ROOT para que el backend pueda autenticarlo; esa colección debe quedar restringida exclusivamente a ROOT al activar las nuevas reglas.
+## Pruebas
 
-Este avance prepara la capa backend, pero todavía no completa la migración del cliente ni demuestra aislamiento en producción.
+- CI valida sintaxis y pruebas unitarias.
+- El segundo job ejecuta pruebas de aislamiento con Firestore Emulator: A no accede a B, los negocios no acceden al sistema global ni a `auth_users`, las licencias quedan limitadas al negocio y ROOT conserva el acceso global.
+- La CI no sustituye una prueba piloto con datos reales anonimizados ni confirma que las funciones ya estén desplegadas en Firebase.
 
-## Arquitectura necesaria
+## Despliegue seguro en el proyecto `licorpos-261102-9187`
 
-1. Autenticar al usuario real (ROOT o usuario de negocio) en un backend confiable. El backend valida credenciales contra los hashes almacenados; nunca debe confiar en un `negocioId`, rol o claim enviado libremente por el renderer.
-2. Emitir un Firebase custom token desde Admin SDK con claims mínimos:
-   - ROOT: `role: "root"`.
-   - Usuario de negocio: `role: "business"`, `businessKey` y, si aplica, `sucursalId`.
-3. Intercambiar el custom token por un ID token de Firebase Authentication y usarlo para Firestore. El token de un negocio no debe poder consultar otras empresas.
-4. Cambiar el sincronizador para que:
-   - ROOT pueda sincronizar y administrar el conjunto de negocios autorizado.
-   - Un usuario de negocio sincronice exclusivamente su `businessKey`.
-   - Las operaciones de sistema (usuarios ROOT, membresías y configuración global) sean exclusivas de ROOT.
-   - Las licencias solo puedan consultarse dentro del alcance autorizado; su escritura queda reservada a ROOT/backend.
-5. Aplicar reglas Firestore con denegación por defecto y pruebas de emulador que demuestren:
-   - Negocio A no puede leer ni escribir datos de B.
-   - Un usuario de negocio no puede leer `sistema/principal`.
-   - ROOT sí puede realizar operaciones globales.
-   - Una sesión sin claims válidos no puede leer ni escribir.
-6. Desplegar primero el backend y reglas en un proyecto de pruebas, migrar cuentas y validar sincronización bidireccional, restauración y modo sin conexión.
-7. Solo después migrar producción, revocar la cuenta compartida, rotar sus credenciales y retirar el UID fijo.
+1. Crear una copia de seguridad de Firestore y de las bases SQLite de las instalaciones.
+2. En GitHub, crear el secreto de repositorio `FIREBASE_SERVICE_ACCOUNT` con el JSON de una cuenta de servicio dedicada. No subir el JSON al repositorio ni pegarlo en el chat. La cuenta necesita permisos para desplegar Cloud Functions y administrar Firestore.
+3. Ejecutar manualmente el workflow **Firebase Deploy** con `deploy_functions=true` y `deploy_rules=false`. Esto despliega las funciones manteniendo las reglas remotas anteriores durante la preparación.
+4. Desde la instalación ROOT existente y confiable, iniciar sesión con la versión nueva. Si falta el hash ROOT remoto, el cliente publica únicamente esa credencial mediante la sesión compartida legacy; después autentica con custom token. El inicio ROOT ejecuta la migración de hashes de todos los negocios mediante Admin SDK.
+5. Confirmar en Firestore que existe `negocios/{businessKey}/auth_users` para cada negocio y que los documentos de `usuarios` ya no contienen `password_hash`. Comprobar también que ROOT puede autenticarse y que cada usuario de negocio puede iniciar sesión.
+6. Actualizar todas las instalaciones que deban seguir sincronizando. Las versiones antiguas dependen del UID compartido y dejarán de sincronizar cuando se activen las reglas nuevas.
+7. Ejecutar pruebas piloto con ROOT y al menos dos negocios, incluida sincronización, restauración y modo sin conexión.
+8. Solo después, ejecutar **Firebase Deploy** con `deploy_rules=true` y escribir exactamente `MIGRATED_ALL_CLIENTS` en la confirmación. Esto publica las reglas tenant-aware con denegación por defecto.
+9. Verificar las operaciones en producción y después deshabilitar/rotar la cuenta Firebase compartida antigua y sus credenciales.
 
-## Requisitos externos para completar el despliegue
+El workflow bloquea el despliegue de reglas salvo confirmación explícita. No se debe omitir ese control.
 
-El repositorio ya apunta al proyecto Firebase `licorpos-261102-9187` mediante `.firebaserc`. Esto solo fija el destino de los comandos de Firebase CLI; no despliega funciones ni reglas, no configura credenciales y no modifica los datos remotos.
+## Limitación que se conserva por compatibilidad
 
+Los campos `password_maestra_hash` y `password_maestra_visible` permanecen en los documentos de usuarios/sucursales del mismo negocio porque los flujos actuales de autorización de clave maestra todavía dependen de ellos. Las reglas nuevas sí impiden que otro negocio los lea, pero aún deben migrarse a verificación backend para evitar que otros usuarios del mismo negocio accedan a esos hashes. No se afirma que esa parte esté resuelta.
 
-- Acceso de administración al proyecto para desplegar Cloud Functions y reglas.
-- Habilitar Firebase Authentication y el proveedor de correo/contraseña.
-- Backend con Admin SDK y credenciales administradas por Google (no subir service-account JSON al repositorio ni al instalador). La función callable está preparada en `functions/`, pero falta desplegarla y conectarla desde Electron.
-- Copia verificada de Firestore y de las bases SQLite de cada instalación antes de migrar.
+## Cambios de seguridad anteriores
 
-No se necesitan ni se deben pegar claves privadas, contraseñas de Firebase o JSON de service account en GitHub o en este chat.
-
-## Otras comprobaciones de seguridad
-
-- La migración de secretos locales convierte registros `enc:v1:` a `enc:v2:`, verifica lectura y descifrado posterior, y falla si deja registros antiguos sin migrar.
-- No retirar todavía el descifrado legacy: puede ser necesario para instalaciones antiguas y respaldos. Primero debe completarse una migración real en copias verificadas y comprobar restauraciones.
-- Mantener los respaldos cifrados, probar restauración en una base aislada y comprobar conteos antes de sustituir la base activa.
-- Mantener firma Ed25519 y SHA-256 de actualizaciones; la clave privada de firma debe permanecer fuera del repositorio.
-- Los instaladores Windows aún necesitan firma de código para reducir advertencias de SmartScreen.
-- La validación de CI no sustituye pruebas de integración con Firebase Emulator ni pruebas de restauración con datos reales anonimizados.
-
-## Cambios de esta rama
-
-- Se valida autorización antes de devolver metadatos de sucursales.
-- La migración de credenciales legacy ahora verifica cada escritura y exige que no queden valores `enc:v1:` en las columnas migradas.
-- El sincronizador invalida ID/refresh tokens cuando cambia el API key, proyecto, correo o contraseña de sincronización.
-- Se añadió una prueba automatizada para la rotación de credenciales del sincronizador.
-
-Este documento describe un bloqueo de arquitectura, no afirma que el aislamiento multiempresa de Firestore ya esté implementado.
+- Validación de permisos antes de devolver metadatos de sucursales.
+- Migración de secretos locales `enc:v1:` a `enc:v2:` con verificación de descifrado.
+- Invalidación de tokens de sincronización cuando cambian las credenciales.
+- Separación de hashes de login de los perfiles de usuarios.
