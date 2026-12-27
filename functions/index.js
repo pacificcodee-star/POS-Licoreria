@@ -154,21 +154,34 @@ exports.syncTenantAuthUsers = onCall({
   const ref = db.collection('negocios').doc(businessKey).collection('auth_users');
   const incoming = new Set();
   const operations = [];
+  let perfilPropio = null;
+  if (esUsuarioPropio) {
+    const perfil = await ref.doc(String(request.auth.token.userId)).get();
+    if (!perfil.exists) throw new HttpsError('not-found', 'No existe el usuario autenticado.');
+    perfilPropio = perfil.data();
+  }
   for (const user of users) {
     const id = String(user && user.id || '');
     const username = String(user && user.username || '').trim().toLowerCase();
     const passwordHash = String(user && user.password_hash || '');
     if (!id || id.includes('/') || !username || !passwordHash.startsWith('$2')) continue;
     incoming.add(id);
-    operations.push((batch) => batch.set(ref.doc(id), {
-      username,
-      password_hash: passwordHash,
-      nombre: String(user.nombre || ''),
-      rol: String(user.rol || 'cajero'),
-      activo: Number(user.activo) === 0 ? 0 : 1,
-      sucursal_id: user.sucursal_id == null ? null : String(user.sucursal_id),
-      modulos: user.modulos || null
-    }, { merge: true }));
+    if (esUsuarioPropio) {
+      if (id !== String(request.auth.token.userId) || username !== String(perfilPropio.username || '').toLowerCase()) {
+        throw new HttpsError('permission-denied', 'Solo puedes actualizar tu propia contraseña.');
+      }
+      operations.push((batch) => batch.update(ref.doc(id), { password_hash: passwordHash }));
+    } else {
+      operations.push((batch) => batch.set(ref.doc(id), {
+        username,
+        password_hash: passwordHash,
+        nombre: String(user.nombre || ''),
+        rol: String(user.rol || 'cajero'),
+        activo: Number(user.activo) === 0 ? 0 : 1,
+        sucursal_id: user.sucursal_id == null ? null : String(user.sucursal_id),
+        modulos: user.modulos || null
+      }, { merge: true }));
+    }
   }
 
   if (replaceAll) {
