@@ -4222,6 +4222,15 @@ async function autenticarEnNube(username, password, opciones = {}) {
   }
 
   if (cuenta.role === 'root') {
+    try {
+      await firebaseSync.migrateLegacyTenantAuthData();
+    } catch (error) {
+      return {
+        success: false,
+        message: 'ROOT fue autenticado, pero no se pudo proteger la colección de usuarios antiguos: ' + (error.message || 'error de migración')
+      };
+    }
+
     const pendientes = await get("SELECT valor FROM config_sistema WHERE clave = 'cloud_sistema_pendiente'");
     const inicial = await get("SELECT valor FROM config_sistema WHERE clave = 'cloud_inicial_pendiente'");
     const necesitaRestaurar = (pendientes && String(pendientes.valor) === '1') ||
