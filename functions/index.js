@@ -94,14 +94,14 @@ exports.syncTenantAuthUsers = onCall({
   const ref = db.collection('negocios').doc(businessKey).collection('auth_users');
   const existing = await ref.get();
   const incoming = new Set();
-  const batch = db.batch();
+  const operations = [];
   for (const user of users) {
     const id = String(user && user.id || '');
     const username = String(user && user.username || '').trim().toLowerCase();
     const passwordHash = String(user && user.password_hash || '');
     if (!id || id.includes('/') || !username || !passwordHash.startsWith('$2')) continue;
     incoming.add(id);
-    batch.set(ref.doc(id), {
+    operations.push((batch) => batch.set(ref.doc(id), {
       username,
       password_hash: passwordHash,
       nombre: String(user.nombre || ''),
@@ -109,12 +109,16 @@ exports.syncTenantAuthUsers = onCall({
       activo: Number(user.activo) === 0 ? 0 : 1,
       sucursal_id: user.sucursal_id == null ? null : String(user.sucursal_id),
       modulos: user.modulos || null
-    }, { merge: true });
+    }, { merge: true }));
   }
   for (const doc of existing.docs) {
-    if (!incoming.has(doc.id)) batch.delete(doc.ref);
+    if (!incoming.has(doc.id)) operations.push((batch) => batch.delete(doc.ref));
   }
-  await batch.commit();
+  for (let i = 0; i < operations.length; i += 400) {
+    const batch = db.batch();
+    operations.slice(i, i + 400).forEach((operation) => operation(batch));
+    await batch.commit();
+  }
   return { success: true, users: incoming.size };
 });
 
