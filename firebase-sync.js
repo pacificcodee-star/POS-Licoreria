@@ -66,6 +66,8 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   let token = null;
   let refreshToken = null;
   let authFingerprint = null;
+  let identity = null;
+  let legacyBootstrapAllowed = false;
   let debounceTimer = null;
   let retryTimer = null;
   let initialTimer = null;
@@ -158,6 +160,31 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     const now = Date.now();
     if (!cfg) throw new Error('Firebase no está configurado');
 
+    if (identity) {
+      if (!force && token && token.expiresAt > now + 5 * 60000) return token.id;
+      if (!refreshToken) {
+        identity = null;
+        token = null;
+        throw new Error('La sesión segura de Firebase expiró. Inicia sesión nuevamente.');
+      }
+      try {
+        const refreshed = await request(
+          `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(cfg.apiKey)}`,
+          { method: 'POST', body: { grant_type: 'refresh_token', refresh_token: refreshToken } }
+        );
+        token = { id: refreshed.id_token, expiresAt: now + (Number(refreshed.expires_in) || 3600) * 1000 };
+        refreshToken = refreshed.refresh_token || refreshToken;
+        return token.id;
+      } catch (e) {
+        identity = null;
+        token = null;
+        refreshToken = null;
+        throw new Error('La sesión segura de Firebase fue revocada. Inicia sesión nuevamente.');
+      }
+    }
+
+    if (!legacyBootstrapAllowed) throw new Error('Inicia sesión para sincronizar con Firebase.');
+
     const secretos = getCredentials ? (await getCredentials()) || {} : {};
     const email = secretos.syncEmail || cfg.syncEmail;
     const password = secretos.syncPassword || cfg.syncPassword;
@@ -203,6 +230,71 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       token = { id: r.id_token, expiresAt: now + (Number(r.expires_in) || 3600) * 1000 };
     }
     return token.id;
+  }
+
+  async function authenticateUser(username, password) {
+    if (!state.configured) loadConfig();
+    if (!state.configured) throw new Error('Firebase no está configurado');
+    const endpoint = `https://us-central1-${cfg.projectId}.cloudfunctions.net/authenticateUser`;
+    let callable;
+    try {
+      callable = await request(endpoint, { method: 'POST', body: { data: { username, password } } });
+    } catch (e) {
+      const error = new Error(e.message || 'No se pudo autenticar con Firebase.');
+      error.code = e.code || (e.status === 401 ? 'UNAUTHENTICATED' : null);
+      error.status = e.status;
+      throw error;
+    }
+    const result = callable.result || callable.data || {};
+    if (!result.customToken || !['root', 'business'].includes(result.role)) {
+      throw new Error('La función de autenticación devolvió una respuesta inválida.');
+    }
+    const session = await request(
+      `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${encodeURIComponent(cfg.apiKey)}`,
+      { method: 'POST', body: { token: result.customToken, returnSecureToken: true } }
+    );
+    identity = {
+      role: result.role,
+      businessKey: result.businessKey || null,
+      userId: result.userId || null
+    };
+    token = { id: session.idToken, expiresAt: Date.now() + (Number(session.expiresIn) || 3600) * 1000 };
+    refreshToken = session.refreshToken;
+    authFingerprint = 'custom:' + identity.role + ':' + (identity.businessKey || 'root');
+    state.identity = { ...identity };
+    dirty = true;
+    if (retryTimer) clearInterval(retryTimer);
+    retryTimer = setInterval(() => {
+      if (stopped || !identity || state.syncing || Date.now() < proximoReintento) return;
+      if (!dirty && state.online) return;
+      syncNow('auto').catch(() => {});
+    }, RETRY_INTERVAL);
+    return result;
+  }
+
+  function clearIdentity() {
+    identity = null;
+    state.identity = null;
+    token = null;
+    refreshToken = null;
+    authFingerprint = null;
+    state.online = false;
+    if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
+  }
+
+  async function bootstrapRootSync() {
+    if (!state.configured) loadConfig();
+    if (!state.configured) throw new Error('Firebase no está configurado');
+    if (identity && identity.role !== 'root') throw new Error('Solo ROOT puede migrar la sincronización inicial.');
+    legacyBootstrapAllowed = true;
+    try {
+      return await syncNow('migracion-inicial-root', { full: true });
+    } finally {
+      legacyBootstrapAllowed = false;
+      token = null;
+      refreshToken = null;
+      authFingerprint = null;
+    }
   }
 
   async function withAuth(fn) {
@@ -291,6 +383,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
 
   async function listBusinesses() {
     if (!state.configured) loadConfig();
+    if (!identity || identity.role !== 'root') throw new Error('Solo ROOT puede consultar todos los negocios.');
     if (!state.configured) throw new Error('Firebase no está configurado');
     const negocios = [];
     let pageToken = null;
@@ -354,6 +447,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
 
   async function fetchBusinessData(businessKey) {
     if (!state.configured) loadConfig();
+    if (!identity || (identity.role !== 'root' && identity.businessKey !== cleanId(businessKey))) throw new Error('No tienes permiso para consultar este negocio.');
     if (!state.configured) throw new Error('Firebase no está configurado');
     const base = `negocios/${cleanId(businessKey)}`;
     const doc = await withAuth((id) => request(`${firestoreBase()}/${base}`, {
@@ -366,13 +460,14 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       colecciones[col] = await readCollection(`${base}/${col}`);
     }
     colecciones.membresias = await readCollection('sistema/principal/membresias');
-    colecciones.notificaciones = await readCollection('sistema/principal/notificaciones');
+    colecciones.notificaciones = identity && identity.role === 'root' ? await readCollection('sistema/principal/notificaciones') : [];
 
     return { key: cleanId(businessKey), business, colecciones };
   }
 
   async function fetchSystemData() {
     if (!state.configured) loadConfig();
+    if (!identity || identity.role !== 'root') throw new Error('Solo ROOT puede restaurar el sistema global.');
     if (!state.configured) throw new Error('Firebase no está configurado');
     const roots = await readCollection('sistema/principal/usuarios_root');
     const config = await readCollection('sistema/principal/config');
@@ -782,7 +877,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     const base = `negocios/${businessKey}`;
     const writes = [];
 
-    writes.push(docWrite(base, {
+    if (!identity || identity.role === 'root' || legacyBootstrapAllowed) writes.push(docWrite(base, {
       codigo: negocio.codigo,
       razon_social: negocio.razon_social,
       nombre_comercial: negocio.nombre_comercial,
@@ -807,7 +902,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       actualizado_en: new Date().toISOString()
     }));
 
-    if (negocio.licencia_codigo_hash) {
+    if ((!identity || identity.role === 'root' || legacyBootstrapAllowed) && negocio.licencia_codigo_hash) {
       writes.push(docWrite(`licencias/${hashLicenciaRemota(negocio.licencia_codigo_hash)}`, {
         negocio_id: negocio.id,
         codigo_negocio: negocio.codigo,
@@ -1007,23 +1102,32 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     const sincronizacionCompleta = !!opciones.full || versionCompleta > syncedFullSyncVersion;
     try {
       if (stopped) return Object.assign({ success: false, detenido: true }, status());
-      await asegurarEsquemaNube();
-      const negocios = await all('SELECT * FROM negocios ORDER BY id');
-      let total = 1;
+      const esRoot = (identity && identity.role === 'root') || legacyBootstrapAllowed;
+      if (!identity && !legacyBootstrapAllowed) {
+        return Object.assign({ success: false, authRequired: true, error: 'Inicia sesión para sincronizar.' }, status());
+      }
+      if (esRoot) await asegurarEsquemaNube();
+      const negocios = esRoot
+        ? await all('SELECT * FROM negocios ORDER BY id')
+        : await all('SELECT * FROM negocios WHERE codigo = ? ORDER BY id', [identity.businessKey]);
+      if (!esRoot && negocios.length !== 1) throw new Error('El negocio de la sesión no está disponible en este equipo.');
+      let total = 0;
       for (const negocio of negocios) {
         // Se detiene entre negocios para no subir un estado a medias cuando
         // hay una restauración o un borrado en curso.
         if (stopped) return Object.assign({ success: false, detenido: true }, status());
         total += await syncBusiness(negocio, sincronizacionCompleta);
       }
-      total += await syncSystem();
-      total += 1;
-      await commit([docWrite('sistema/estado', {
-        actualizado_en: new Date().toISOString(),
-        negocios: negocios.length,
-        ultima_sync: new Date().toISOString(),
-        motivo
-      })]);
+      if (esRoot) {
+        total += await syncSystem();
+        total += 1;
+        await commit([docWrite('sistema/estado', {
+          actualizado_en: new Date().toISOString(),
+          negocios: negocios.length,
+          ultima_sync: new Date().toISOString(),
+          motivo
+        })]);
+      }
 
       state.lastSync = new Date().toISOString();
       state.lastError = null;
@@ -1076,6 +1180,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     const urgente = options === true || (options && options.urgent);
     if (options && options.full) fullSyncVersion++;
     dirty = true;
+    if (!identity) return;
     changeVersion++;
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
@@ -1099,13 +1204,8 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     initState().catch(() => {});
     if (!state.configured) return;
 
-    initialTimer = setTimeout(() => {
-      initialTimer = null;
-      syncNow('inicio').catch(() => {});
-    }, 5000);
-
     retryTimer = setInterval(() => {
-      if (stopped) return;
+      if (stopped || !identity) return;
       if (state.syncing) return;
       if (Date.now() < proximoReintento) return;
       if (!dirty && state.online) return;
@@ -1120,7 +1220,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     if (initialTimer) { clearTimeout(initialTimer); initialTimer = null; }
   }
 
-  return { loadConfig, start, stop, status, syncNow, notifyChange, listBusinesses, fetchBusinessData, fetchSystemData, buscarCandidatos, esConfigSincronizable, verificarLicencia, eliminarNegocio };
+  return { loadConfig, start, stop, status, syncNow, notifyChange, listBusinesses, fetchBusinessData, fetchSystemData, buscarCandidatos, authenticateUser, clearIdentity, bootstrapRootSync, esConfigSincronizable, verificarLicencia, eliminarNegocio };
 }
 
 module.exports = { createFirebaseSync };
