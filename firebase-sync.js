@@ -257,7 +257,8 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     identity = {
       role: result.role,
       businessKey: result.businessKey || null,
-      userId: result.userId || null
+      userId: result.userId || null,
+      userRole: result.user && result.user.rol || null
     };
     token = { id: session.idToken, expiresAt: Date.now() + (Number(session.expiresIn) || 3600) * 1000 };
     refreshToken = session.refreshToken;
@@ -1134,7 +1135,9 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       'SELECT id, sucursal_id, username, password_hash, nombre, rol, activo, modulos FROM usuarios_negocio WHERE negocio_id = ? ORDER BY id',
       [negocio.id]
     );
-    await syncAuthUsers(businessKey, usuariosParaAuth);
+    if (!identity || identity.role === 'root' || identity.userRole === 'admin') {
+      await syncAuthUsers(businessKey, usuariosParaAuth);
+    }
 
     if (maxVentaId > lastId) {
       await run('INSERT OR REPLACE INTO config_sistema (clave, valor) VALUES (?, ?)', [lastKey, String(maxVentaId)]);
