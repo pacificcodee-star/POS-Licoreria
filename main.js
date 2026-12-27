@@ -4204,7 +4204,8 @@ async function autenticarEnNube(username, password, opciones = {}) {
         if (!migracionError.status && !migracionError.code) return { sinConexion: true };
         return { success: false, message: 'No se pudo validar ROOT en Firebase: ' + (migracionError.message || 'error de autenticación') };
       }
-    } else if (!estado && !codigo || estado === 404 || estado === 503 || estado === 504) {
+    } else if ((!estado && !codigo) || estado === 404 || estado === 503 || estado === 504) {
+      try { firebaseSync.clearIdentity(); } catch (_) {}
       return { sinConexion: true };
     } else {
       return {
