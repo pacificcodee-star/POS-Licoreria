@@ -4308,6 +4308,8 @@ function limpiarSesion() {
   vistaRootActiva = null;
   sesionActual = { tipo: null, negocioId: null, usuarioId: null, rol: null };
   sesionRootActiva = false;
+  // Evita que una sesión anterior siga sincronizando al volver a la pantalla de acceso.
+  try { if (firebaseSync) firebaseSync.clearIdentity(); } catch (_) {}
 }
 
 // Mantiene disponibles en ROOT las tarifas colombianas de uso común y asigna
