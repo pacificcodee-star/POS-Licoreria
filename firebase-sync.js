@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const REQUEST_TIMEOUT = 20000;
+const REQUEST_TIMEOUT = 120000;
 const SYNC_DEBOUNCE = 5000;
 const SYNC_DEBOUNCE_URGENT = 5000;
 const RETRY_INTERVAL = 5000;
@@ -574,6 +574,16 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       update: { name: docName(docPath), fields: toFields(data) },
       updateMask: { fieldPaths: [...Object.keys(data || {}), ...fieldsToDelete] }
     };
+  }
+
+  async function migrateLegacyTenantAuthData() {
+    if (!identity || identity.role !== 'root') throw new Error('Solo ROOT puede migrar las credenciales antiguas.');
+    const endpoint = `https://us-central1-${cfg.projectId}.cloudfunctions.net/migrateLegacyTenantAuthData`;
+    return await withAuth((id) => request(endpoint, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${id}` },
+      body: { data: {} }
+    }));
   }
 
   async function syncAuthUsers(businessKey, users) {
@@ -1291,7 +1301,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     if (initialTimer) { clearTimeout(initialTimer); initialTimer = null; }
   }
 
-  return { loadConfig, start, stop, status, syncNow, notifyChange, listBusinesses, fetchBusinessData, fetchSystemData, buscarCandidatos, authenticateUser, clearIdentity, bootstrapRootCredentials, esConfigSincronizable, verificarLicencia, eliminarNegocio };
+  return { loadConfig, start, stop, status, syncNow, notifyChange, listBusinesses, fetchBusinessData, fetchSystemData, buscarCandidatos, authenticateUser, clearIdentity, bootstrapRootCredentials, migrateLegacyTenantAuthData, esConfigSincronizable, verificarLicencia, eliminarNegocio };
 }
 
 module.exports = { createFirebaseSync };
