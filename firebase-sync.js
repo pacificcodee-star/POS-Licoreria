@@ -294,10 +294,15 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     if (identity && identity.role !== 'root') throw new Error('Solo ROOT puede preparar sus credenciales.');
     const nombre = String(username || '').trim();
     if (!nombre) throw new Error('Usuario ROOT inválido.');
+    const local = await get(
+      'SELECT id, username, password_hash, nombre, activo, created_at FROM usuarios_root WHERE lower(username) = lower(?) LIMIT 1',
+      [nombre]
+    );
+    if (!local || !local.password_hash) throw new Error('No se encontró el usuario ROOT local para la migración.');
 
     legacyBootstrapAllowed = true;
     try {
-      const clave = cleanId(nombre);
+      const clave = cleanId(local.username);
       let remoto = null;
       try {
         remoto = await withAuth((id) => request(`${firestoreBase()}/sistema/principal/usuarios_root/${encodeURIComponent(clave)}`, {
@@ -311,11 +316,6 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
         return { success: true, alreadyConfigured: true };
       }
 
-      const local = await get(
-        'SELECT id, username, password_hash, nombre, activo, created_at FROM usuarios_root WHERE lower(username) = lower(?) LIMIT 1',
-        [nombre]
-      );
-      if (!local || !local.password_hash) throw new Error('No se encontró el usuario ROOT local para la migración.');
       await commit([docWrite(`sistema/principal/usuarios_root/${clave}`, mapUsuarioRoot(local))]);
       return { success: true, created: true };
     } finally {
