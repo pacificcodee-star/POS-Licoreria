@@ -10,16 +10,20 @@ const db = admin.firestore();
 const LOGIN_MAX_ATTEMPTS = 10;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
+function estaActivo(value) {
+  return value === true || Number(value) === 1;
+}
+
 async function rootActivo(userId) {
   if (!userId) return false;
   const doc = await db.collection('sistema').doc('principal').collection('usuarios_root').doc(String(userId)).get();
-  return doc.exists && Number(doc.get('activo')) !== 0;
+  return doc.exists && estaActivo(doc.get('activo'));
 }
 
 async function perfilTenantActivo(businessKey, userId) {
   if (!businessKey || !userId) return null;
   const doc = await db.collection('negocios').doc(String(businessKey)).collection('auth_users').doc(String(userId)).get();
-  if (!doc.exists || Number(doc.get('activo')) === 0) return null;
+  if (!doc.exists || !estaActivo(doc.get('activo'))) return null;
   return doc.data();
 }
 
@@ -250,7 +254,7 @@ exports.authenticateUser = onCall({
     throw new HttpsError('unauthenticated', 'Usuario o contraseña incorrectos.');
   }
 
-  if (Number(cuenta.usuario.activo) === 0) {
+  if (!estaActivo(cuenta.usuario.activo)) {
     throw new HttpsError('permission-denied', 'El usuario está inactivo.');
   }
 
