@@ -21,7 +21,7 @@ function validarEntrada(username, password) {
 function licenciaVigente(negocio, now = new Date()) {
   if (!negocio || String(negocio.estado || '').toUpperCase() === 'SUSPENDIDO') return false;
   if (negocio.fecha_vencimiento) {
-    const vencimiento = new Date(String(negocio.fecha_vencimiento).slice(0, 10) + 'T23:59:59.999Z');
+    const vencimiento = new Date(String(negocio.fecha_vencimiento).slice(0, 10) + 'T23:59:59.999-05:00');
     if (!Number.isFinite(vencimiento.getTime())) return false;
     vencimiento.setUTCDate(vencimiento.getUTCDate() + Math.max(0, Number(negocio.dias_mora) || 0));
     if (now > vencimiento) return false;
