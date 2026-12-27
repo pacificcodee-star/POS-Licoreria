@@ -28,7 +28,9 @@ La aplicación usa una cuenta de Firebase Authentication compartida para sincron
 
 ## Requisitos externos para completar el despliegue
 
-- Proyecto Firebase real y su ID.
+El repositorio ya apunta al proyecto Firebase `licorpos-261102-9187` mediante `.firebaserc`. Esto solo fija el destino de los comandos de Firebase CLI; no despliega funciones ni reglas, no configura credenciales y no modifica los datos remotos.
+
+
 - Acceso de administración al proyecto para desplegar Cloud Functions y reglas.
 - Habilitar Firebase Authentication y el proveedor de correo/contraseña.
 - Backend con Admin SDK y credenciales administradas por Google (no subir service-account JSON al repositorio ni al instalador).
