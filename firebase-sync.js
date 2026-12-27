@@ -283,13 +283,36 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
   }
 
-  async function bootstrapRootSync() {
+  async function bootstrapRootCredentials(username) {
     if (!state.configured) loadConfig();
     if (!state.configured) throw new Error('Firebase no está configurado');
-    if (identity && identity.role !== 'root') throw new Error('Solo ROOT puede migrar la sincronización inicial.');
+    if (identity && identity.role !== 'root') throw new Error('Solo ROOT puede preparar sus credenciales.');
+    const nombre = String(username || '').trim();
+    if (!nombre) throw new Error('Usuario ROOT inválido.');
+
     legacyBootstrapAllowed = true;
     try {
-      return await syncNow('migracion-inicial-root', { full: true });
+      const clave = cleanId(nombre);
+      let remoto = null;
+      try {
+        remoto = await withAuth((id) => request(`${firestoreBase()}/sistema/principal/usuarios_root/${encodeURIComponent(clave)}`, {
+          headers: { Authorization: `Bearer ${id}` }
+        }));
+      } catch (e) {
+        if (e.status !== 404) throw e;
+      }
+
+      if (remoto && remoto.fields && fromFields(remoto.fields).password_hash) {
+        return { success: true, alreadyConfigured: true };
+      }
+
+      const local = await get(
+        'SELECT id, username, password_hash, nombre, activo, created_at FROM usuarios_root WHERE lower(username) = lower(?) LIMIT 1',
+        [nombre]
+      );
+      if (!local || !local.password_hash) throw new Error('No se encontró el usuario ROOT local para la migración.');
+      await commit([docWrite(`sistema/principal/usuarios_root/${clave}`, mapUsuarioRoot(local))]);
+      return { success: true, created: true };
     } finally {
       legacyBootstrapAllowed = false;
       token = null;
@@ -1222,7 +1245,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     if (initialTimer) { clearTimeout(initialTimer); initialTimer = null; }
   }
 
-  return { loadConfig, start, stop, status, syncNow, notifyChange, listBusinesses, fetchBusinessData, fetchSystemData, buscarCandidatos, authenticateUser, clearIdentity, bootstrapRootSync, esConfigSincronizable, verificarLicencia, eliminarNegocio };
+  return { loadConfig, start, stop, status, syncNow, notifyChange, listBusinesses, fetchBusinessData, fetchSystemData, buscarCandidatos, authenticateUser, clearIdentity, bootstrapRootCredentials, esConfigSincronizable, verificarLicencia, eliminarNegocio };
 }
 
 module.exports = { createFirebaseSync };
