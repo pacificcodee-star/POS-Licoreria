@@ -1,0 +1,91 @@
+{
+  "name": "pos-licoreria",
+  "version": "1.0.8",
+  "description": "LicorPOS - Sistema de punto de venta y control de licencias",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis",
+    "publicar": "electron-builder --win nsis && node publicar.js",
+    "check": "node --check main.js && node --check preload.js && node --check ticket-preload.js && node --check actualizaciones.js && node --check firebase-sync.js && node --check credenciales.js && node --check seguridad-respaldos.js && node --check avisos.js && node --check firma-actualizaciones.js && node --check generar-clave-actualizacion.js && node --check firmar-manifiesto.js && node --check flujos-criticos.js && node --check observabilidad.js && node --check app.js && node --check root.js && node --check login.js && node --check theme.js && node --check publicar.js",
+    "test": "node --test",
+    "claves:actualizacion": "node generar-clave-actualizacion.js",
+    "firmar:manifiesto": "node firmar-manifiesto.js"
+  },
+  "keywords": [],
+  "author": "PacificCode",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^38.3.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "@flaticon/flaticon-uicons": "^3.3.1",
+    "@huggingface/transformers": "^4.3.2",
+    "bcryptjs": "^2.4.3",
+    "qrcode": "^1.5.4",
+    "sqlite3": "^5.1.7"
+  },
+  "build": {
+    "appId": "com.pacificcode.licorpos",
+    "productName": "LicorPOS",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "background-removal-worker.js",
+      "preload.js",
+      "ticket-preload.js",
+      "actualizaciones.js",
+      "firma-actualizaciones.js",
+      "flujos-criticos.js",
+      "observabilidad.js",
+      "update-public-key.pem",
+      "firebase-sync.js",
+      "credenciales.js",
+      "seguridad-respaldos.js",
+      "avisos.js",
+      "app.html",
+      "app.js",
+      "root.html",
+      "root.js",
+      "login.html",
+      "login.js",
+      "theme.js",
+      "firebase-config.json",
+      "assets/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/sqlite3/**/*"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LicorPOS",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "LicorPOS-Setup-${version}.${ext}"
+    }
+  }
+}

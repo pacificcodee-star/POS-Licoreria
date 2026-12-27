@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LicorPOS - Panel ROOT</title>
+  <link href="assets/vendor/inter/inter.css" rel="stylesheet">
+  <link href="assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <script src="theme.js"></script>
+  <script src="avisos.js"></script>
+  <style>
+    :root{
+      --bg:#070b18;--bg2:#0b1122;--card:#121a2e;--card2:#0f1629;
+      --border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);
+      --accent:#f59e0b;--accent2:#d97706;--success:#10b981;--warn:#f59e0b;
+      --danger:#f87171;--info:#3b82f6;--purple:#a78bfa;
+      --text:#f8fafc;--text2:#9aa4b8;--text3:#647089;
+      --radius:16px;--shadow:0 20px 50px rgba(0,0,0,.45);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+    html,body{height:100%}
+    body{
+      background:var(--bg);color:var(--text);height:100vh;display:flex;overflow:hidden;
+      background-image:radial-gradient(900px 600px at 78% -10%,rgba(245,158,11,.10),transparent 60%),
+                       radial-gradient(700px 500px at 0% 100%,rgba(99,102,241,.10),transparent 60%);
+    }
+    ::-webkit-scrollbar{width:8px;height:8px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.10);border-radius:8px}
+    ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.18)}
+
+    /* ---------- SIDEBAR ---------- */
+    .sidebar{
+      width:276px;flex-shrink:0;display:flex;flex-direction:column;
+      background:linear-gradient(180deg,rgba(18,26,46,.92),rgba(8,13,26,.96));
+      border-right:1px solid var(--border);backdrop-filter:blur(18px);position:relative;z-index:5;
+    }
+    .sb-header{padding:26px 22px 22px;border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:13px}
+    .brand-logo{
+      width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+      font-size:23px;color:#1a1206;background:linear-gradient(135deg,#fbbf24,#f59e0b 55%,#d97706);
+      box-shadow:0 10px 30px rgba(245,158,11,.35),inset 0 1px 0 rgba(255,255,255,.4);
+    }
+    .brand-text h2{font-size:15px;font-weight:800;letter-spacing:.6px}
+    .brand-text p{font-size:10.5px;color:var(--text3);margin-top:3px;letter-spacing:.4px}
+    .nav{flex:1;padding:14px 12px;overflow-y:auto}
+    .nav-sec{padding:18px 12px 8px;font-size:10px;text-transform:uppercase;color:var(--text3);letter-spacing:1.1px;font-weight:700}
+    .nav-item{
+      display:flex;align-items:center;gap:12px;padding:11px 13px;margin-bottom:4px;border-radius:11px;
+      color:var(--text2);cursor:pointer;transition:.2s;position:relative;border:1px solid transparent;
+    }
+    .nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+    .nav-item.active{
+      background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.03));
+      color:var(--text);border-color:rgba(245,158,11,.18);
+    }
+    .nav-item.active::before{
+      content:'';position:absolute;left:-12px;top:50%;transform:translateY(-50%);
+      width:3px;height:22px;background:var(--accent);border-radius:0 3px 3px 0;box-shadow:0 0 12px var(--accent);
+    }
+    .nav-item.active i{color:var(--accent)}
+    .nav-item i{font-size:19px;width:22px;text-align:center}
+    .nav-item span{font-size:13px;font-weight:500}
+    .user-sec{padding:14px;border-top:1px solid var(--border)}
+    .user-card{
+      background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+      border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;align-items:center;gap:11px;
+    }
+    .avatar{
+      width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+      font-weight:800;font-size:14px;color:#1a1206;background:linear-gradient(135deg,#fbbf24,#d97706);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+    }
+    .user-info{flex:1;min-width:0}
+    .user-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .user-role{font-size:10.5px;color:var(--accent);font-weight:600;letter-spacing:.5px;margin-top:2px}
+    .logout{background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;transition:.2s;padding:4px;border-radius:8px}
+    .logout:hover{color:var(--danger);background:rgba(248,113,113,.1)}
+
+    /* ---------- MAIN / HEADER ---------- */
+    .main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+    .header{
+      height:68px;flex-shrink:0;background:rgba(13,19,35,.6);backdrop-filter:blur(18px);
+      border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;
+    }
+    .header-left{display:flex;align-items:center;gap:12px}
+    .header-title{font-size:17px;font-weight:700;letter-spacing:.2px}
+    .header-crumb{font-size:11.5px;color:var(--text3);display:flex;align-items:center;gap:6px}
+    .header-crumb i{font-size:13px}
+    .header-right{display:flex;align-items:center;gap:16px}
+    .clock{
+      display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text2);
+      background:rgba(255,255,255,.03);border:1px solid var(--border);padding:8px 13px;border-radius:10px;
+    }
+    .clock i{color:var(--accent);font-size:15px}
+    .status-pill{
+      display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:var(--success);
+      background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);padding:7px 12px;border-radius:20px;
+    }
+    .status-pill::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px rgba(16,185,129,.18);animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+    .content{flex:1;padding:28px 32px 40px;overflow-y:auto;overflow-x:hidden}
+    .view{display:none;position:relative;min-height:100%}
+    .view.active{display:block;animation:fadeUp .35s ease}
+    .view-loading{position:absolute;z-index:20;inset:0;display:grid;place-items:start center;padding-top:18vh;background:rgba(7,11,24,.78);backdrop-filter:blur(2px);pointer-events:none}
+    .view-loading[hidden]{display:none}
+    .view-loading-card{display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);box-shadow:0 12px 32px rgba(0,0,0,.25)}
+    .view-loading-spinner{width:22px;height:22px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:systemSpin .75s linear infinite}
+    @keyframes systemSpin{to{transform:rotate(360deg)}}
+    .system-loading-bar{position:fixed;z-index:10000;top:0;left:0;width:34%;height:3px;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,var(--accent),#60a5fa)}
+    .system-loading-bar.active{opacity:1;animation:systemLoadingTravel 1.1s ease-in-out infinite}
+    @keyframes systemLoadingTravel{from{transform:translateX(-110%)}to{transform:translateX(310%)}}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+    /* ---------- HERO ---------- */
+    .hero{
+      position:relative;overflow:hidden;border-radius:20px;padding:30px 34px;margin-bottom:24px;
+      background:linear-gradient(120deg,rgba(245,158,11,.16),rgba(18,26,46,.9) 45%,rgba(99,102,241,.14));
+      border:1px solid rgba(245,158,11,.18);box-shadow:var(--shadow);
+      display:flex;align-items:center;justify-content:space-between;gap:26px;
+    }
+    .hero::after{
+      content:'';position:absolute;width:320px;height:320px;border-radius:50%;right:-80px;top:-160px;
+      background:radial-gradient(circle,rgba(245,158,11,.28),transparent 65%);pointer-events:none;
+    }
+    .hero::before{
+      content:'';position:absolute;width:240px;height:240px;border-radius:50%;left:32%;bottom:-170px;
+      background:radial-gradient(circle,rgba(99,102,241,.22),transparent 65%);pointer-events:none;
+    }
+    .hero-copy{position:relative;z-index:1;min-width:0}
+    .hero-badge{
+      display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:#fcd34d;
+      background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.28);padding:6px 12px;border-radius:20px;margin-bottom:14px;
+    }
+    .hero-copy h1{font-size:25px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+    .hero-copy h1 span{
+      background:linear-gradient(135deg,#fcd34d,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    .hero-copy p{font-size:13px;color:var(--text2);margin-top:8px;max-width:520px;line-height:1.55}
+    .hero-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+    .hero-side{position:relative;z-index:1;display:flex;align-items:center;gap:22px;flex-shrink:0}
+    .hero-ring-wrap{position:relative;width:112px;height:112px;display:flex;align-items:center;justify-content:center}
+    .hero-ring{
+      position:relative;width:112px;height:112px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      background:conic-gradient(var(--success) 0%,rgba(255,255,255,.08) 0%);
+      transition:background .5s ease;box-shadow:0 0 34px rgba(16,185,129,.12);
+    }
+    .hero-ring::after{content:'';position:absolute;inset:13px;border-radius:50%;background:#0d1426;border:1px solid var(--border)}
+    .hero-ring-inner{position:relative;z-index:1;text-align:center}
+    .hero-ring-inner strong{display:block;font-size:22px;font-weight:800;line-height:1}
+    .hero-ring-inner span{font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+    .hero-stat{text-align:left}
+    .hero-stat strong{display:block;font-size:24px;font-weight:800;line-height:1.1;color:var(--text)}
+    .hero-stat span{font-size:11px;color:var(--text2)}
+    .hero-stat small{display:block;font-size:10.5px;color:var(--text3);margin-top:8px;line-height:1.5}
+
+    /* ---------- STATS ---------- */
+    .stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:15px;margin-bottom:24px}
+    .stats-grid-root{grid-template-columns:repeat(6,1fr)}
+    .stat-card{
+      position:relative;overflow:hidden;background:linear-gradient(160deg,rgba(23,32,54,.9),rgba(15,22,41,.9));
+      border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;transition:.25s;
+    }
+    .stat-card::after{
+      content:'';position:absolute;left:0;right:0;top:0;height:2px;opacity:.65;
+      background:linear-gradient(90deg,transparent,var(--tone,#f59e0b),transparent);
+    }
+    .stat-card:hover{transform:translateY(-3px);border-color:var(--border2);box-shadow:0 18px 34px rgba(0,0,0,.35)}
+    .stat-card[data-tone="gold"]{--tone:#f59e0b}
+    .stat-card[data-tone="green"]{--tone:#10b981}
+    .stat-card[data-tone="blue"]{--tone:#3b82f6}
+    .stat-card[data-tone="red"]{--tone:#f87171}
+    .stat-card[data-tone="purple"]{--tone:#a78bfa}
+    .stat-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .stat-label{font-size:11.5px;color:var(--text2);font-weight:500;line-height:1.4;padding-top:2px}
+    .stat-icon{
+      width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;
+      color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent);border:1px solid color-mix(in srgb,var(--tone) 22%,transparent);
+    }
+    .stat-value{font-size:29px;font-weight:800;letter-spacing:-.6px;margin-top:10px;line-height:1}
+    .stat-foot{font-size:10.5px;color:var(--text3);margin-top:9px;display:flex;align-items:center;gap:5px}
+    .stat-foot i{font-size:12px;color:var(--tone)}
+
+    /* ---------- CARDS GENERAL ---------- */
+    .card{background:linear-gradient(165deg,rgba(22,31,52,.85),rgba(14,21,39,.88));border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.22)}
+    .card-header{padding:19px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .card-header h3{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:10px;letter-spacing:.1px}
+    .card-header h3 i{font-size:18px}
+    .card-sub{font-size:11px;color:var(--text3);font-weight:400;margin-left:2px}
+
+    /* ---------- DASHBOARD GRID ---------- */
+    .dash-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;margin-bottom:24px}
+    .chart-body{padding:24px;display:flex;align-items:center;gap:30px}
+    .donut-wrap{position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+    .donut{
+      width:168px;height:168px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+      background:conic-gradient(rgba(255,255,255,.06) 0% 100%);transition:background .6s ease;
+      box-shadow:inset 0 0 24px rgba(0,0,0,.35);
+    }
+    .donut-hole{
+      width:118px;height:118px;border-radius:50%;background:#0e1527;border:1px solid var(--border);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+      box-shadow:0 0 0 8px rgba(14,21,39,.5);
+    }
+    .donut-hole strong{font-size:27px;font-weight:800;line-height:1}
+    .donut-hole span{font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.9px;font-weight:600}
+    .legend{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+    .legend-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.025);border:1px solid transparent;transition:.2s}
+    .legend-item:hover{background:rgba(255,255,255,.05);border-color:var(--border)}
+    .legend-dot{width:9px;height:9px;border-radius:3px;flex-shrink:0}
+    .legend-item span{font-size:12px;color:var(--text2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .legend-item strong{font-size:13.5px;font-weight:700}
+    .legend-pct{font-size:10.5px;color:var(--text3);font-weight:500;min-width:36px;text-align:right}
+    .line-chart-body{padding:14px 20px 10px}
+    .line-chart-legend{display:flex;gap:16px;margin-bottom:7px;font-size:11px;color:var(--text2)}
+    .line-chart-legend span{display:inline-flex;align-items:center;gap:6px}
+    .line-chart-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+    .line-chart-body canvas{width:100%;height:150px;display:block}
+
+    /* ---------- UPCOMING ---------- */
+    .upcoming-body{padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px}
+    .upcoming-item{
+      display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;
+      background:rgba(255,255,255,.022);border:1px solid transparent;transition:.2s;
+    }
+    .upcoming-item:hover{background:rgba(255,255,255,.05);border-color:var(--border);transform:translateX(2px)}
+    .upcoming-ico{
+      width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;
+      background:rgba(245,158,11,.12);color:var(--accent);border:1px solid rgba(245,158,11,.2);
+    }
+    .upcoming-info{flex:1;min-width:0}
+    .upcoming-info strong{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .upcoming-info span{display:block;font-size:10.5px;color:var(--text3);margin-top:2px}
+    .days-chip{font-size:10.5px;font-weight:700;padding:5px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+    .days-chip.ok{background:rgba(16,185,129,.12);color:var(--success);border:1px solid rgba(16,185,129,.22)}
+    .days-chip.warn{background:rgba(245,158,11,.12);color:var(--warn);border:1px solid rgba(245,158,11,.22)}
+    .days-chip.bad{background:rgba(248,113,113,.12);color:var(--danger);border:1px solid rgba(248,113,113,.22)}
+    .empty{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:34px 16px;
+      color:var(--text3);font-size:12px;text-align:center;
+    }
+    .empty i{font-size:30px;opacity:.5}
+
+    /* ---------- TABLE ---------- */
+    .table-tools{display:flex;align-items:center;gap:10px}
+    .search-box{position:relative}
+    .search-box i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:15px}
+    .search-input{
+      width:270px;background:rgba(8,13,26,.6);border:1px solid var(--border);border-radius:10px;
+      padding:9px 13px 9px 36px;color:#fff;font-size:12.5px;outline:none;transition:.2s;
+    }
+    .search-input::placeholder{color:var(--text3)}
+    .search-input:focus{border-color:rgba(245,158,11,.45);box-shadow:0 0 0 3px rgba(245,158,11,.08)}
+    .table-container{overflow-x:auto}
+    .table{width:100%;border-collapse:collapse}
+    .table thead th{
+      background:rgba(8,13,26,.5);padding:12px 24px;text-align:left;font-size:10px;text-transform:uppercase;
+      color:var(--text3);letter-spacing:.7px;font-weight:700;border-bottom:1px solid var(--border);white-space:nowrap;
+    }
+    .table tbody td{padding:14px 24px;border-bottom:1px solid rgba(255,255,255,.04);font-size:12.5px;white-space:nowrap}
+    .table tbody tr{transition:.15s}
+    .table tbody tr:hover{background:rgba(245,158,11,.035)}
+    .table tbody tr:last-child td{border-bottom:none}
+    .code-tag{color:var(--accent);font-weight:700;font-size:12px;letter-spacing:.2px}
+    .biz-name{font-weight:600;color:var(--text)}
+    .muted{color:var(--text2)}
+    .badge{padding:5px 11px;border-radius:20px;font-size:10px;font-weight:700;display:inline-flex;align-items:center;gap:5px;letter-spacing:.2px}
+    .badge i{font-size:12px}
+    .badge-success{background:rgba(16,185,129,.12);color:var(--success);border:1px solid rgba(16,185,129,.2)}
+    .badge-warn{background:rgba(245,158,11,.12);color:var(--warn);border:1px solid rgba(245,158,11,.2)}
+    .badge-danger{background:rgba(248,113,113,.12);color:var(--danger);border:1px solid rgba(248,113,113,.2)}
+    .badge-info{background:rgba(59,130,246,.12);color:var(--info);border:1px solid rgba(59,130,246,.2)}
+    .upd-progress{margin-top:14px}
+    .upd-progress-track{height:10px;border-radius:20px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid var(--border)}
+    .upd-progress-bar{height:100%;width:0;background:linear-gradient(90deg,#6366f1,#22c55e);transition:width .25s ease}
+
+    /* ---------- BUTTONS ---------- */
+    .btn{
+      padding:10px 16px;border:none;border-radius:10px;cursor:pointer;font-weight:600;font-size:12.5px;
+      display:inline-flex;align-items:center;gap:7px;transition:.2s;font-family:inherit;
+    }
+    .btn i{font-size:15px}
+    .btn-gold{background:linear-gradient(135deg,#fbbf24,#f59e0b 55%,#d97706);color:#1a1206;box-shadow:0 8px 20px rgba(245,158,11,.25)}
+    .btn-gold:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 10px 26px rgba(245,158,11,.32)}
+    .btn-ghost{background:rgba(255,255,255,.04);color:var(--text2);border:1px solid var(--border)}
+    .btn-ghost:hover{background:rgba(255,255,255,.08);color:var(--text);border-color:var(--border2)}
+    .btn-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 8px 20px rgba(16,185,129,.2)}
+    .btn-success:hover{filter:brightness(1.08);transform:translateY(-1px)}
+    .btn-danger{background:linear-gradient(135deg,#f87171,#dc2626);color:#fff}
+    .icon-btn{
+      width:32px;height:32px;padding:0;justify-content:center;border-radius:9px;border:1px solid var(--border);
+      background:rgba(255,255,255,.03);color:var(--text2);cursor:pointer;transition:.2s;font-size:15px;
+    }
+    .icon-btn:hover{background:rgba(245,158,11,.12);color:var(--accent);border-color:rgba(245,158,11,.3)}
+    .icon-btn.danger:hover{background:rgba(248,113,113,.12);color:var(--danger);border-color:rgba(248,113,113,.3)}
+    .actions{display:flex;gap:6px;justify-content:flex-end}
+    .notif-btn{
+      position:relative;width:38px;height:38px;border-radius:10px;border:1px solid var(--border);
+      background:rgba(255,255,255,.03);color:var(--text2);cursor:pointer;font-size:18px;
+      display:flex;align-items:center;justify-content:center;transition:.2s;
+    }
+    .notif-btn:hover{color:var(--accent);border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.08)}
+    .notif-badge{
+      position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;
+      background:var(--danger);color:#fff;font-size:10px;font-weight:800;line-height:18px;text-align:center;
+      box-shadow:0 2px 8px rgba(248,113,113,.45);
+    }
+    .notif-badge[hidden]{display:none}
+    .notif-popover{
+      position:fixed;top:0;right:32px;width:400px;max-width:calc(100vw - 24px);
+      max-height:min(560px,calc(100vh - 90px));display:flex;flex-direction:column;overflow:visible;z-index:3000;
+      background:linear-gradient(150deg,rgba(66,70,112,.82),rgba(18,19,42,.88) 62%,rgba(30,24,60,.84));
+      border:1px solid rgba(255,255,255,.18);border-radius:22px;
+      backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);
+      box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(255,255,255,.05);
+      opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;
+      transition:opacity .22s ease,transform .22s ease;
+    }
+    .notif-popover::before{
+      content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+      background:radial-gradient(ellipse at 70% 0%,rgba(245,158,11,.2),transparent 62%);
+    }
+    .notif-popover::after{
+      content:'';position:absolute;top:-7px;right:18px;width:13px;height:13px;transform:rotate(45deg);
+      background:rgba(42,45,82,.9);border-left:1px solid rgba(255,255,255,.18);border-top:1px solid rgba(255,255,255,.18);
+    }
+    .notif-popover.active{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+    .notif-head{
+      position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:16px 18px 13px;border-bottom:1px solid rgba(255,255,255,.1);
+      border-radius:21px 21px 0 0;
+    }
+    .notif-head h3{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700}
+    .notif-head h3 i{font-size:17px;color:var(--accent)}
+    .notif-head-actions{display:flex;gap:6px}
+    .notif-mini-btn{
+      width:29px;height:29px;border-radius:9px;border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.05);color:rgba(255,255,255,.65);cursor:pointer;
+      display:flex;align-items:center;justify-content:center;font-size:14px;transition:.2s;
+    }
+    .notif-mini-btn:hover{color:var(--text);background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.22)}
+    .notif-list{position:relative;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px}
+    .notif-item{
+      position:relative;border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:11px 12px;
+      background:rgba(255,255,255,.045);display:flex;gap:11px;align-items:flex-start;transition:.2s;
+    }
+    .notif-item:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+    .notif-item.unread{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)}
+    .notif-item.unread::after{
+      content:'';position:absolute;top:14px;right:12px;width:7px;height:7px;border-radius:50%;
+      background:var(--accent);box-shadow:0 0 10px rgba(245,158,11,.8);
+    }
+    .notif-item i{font-size:17px;color:var(--accent);margin-top:1px}
+    .notif-item strong{display:block;font-size:12.5px;color:var(--text);padding-right:12px}
+    .notif-item p{font-size:11.5px;color:var(--text2);line-height:1.5;margin-top:3px;word-break:break-word}
+    .notif-item small{display:block;font-size:10px;color:var(--text3);margin-top:5px}
+    .notif-empty{text-align:center;padding:26px;color:var(--text3);font-size:12.5px}
+    .notif-foot{
+      position:relative;display:flex;align-items:center;justify-content:flex-end;gap:8px;
+      padding:11px 14px;border-top:1px solid rgba(255,255,255,.1);
+      border-radius:0 0 21px 21px;
+    }
+    .notif-action{
+      display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;cursor:pointer;
+      border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--text2);
+      font-size:11px;font-weight:600;transition:.2s;
+    }
+    .notif-action:hover{background:rgba(255,255,255,.12);color:var(--text)}
+    .notif-action.primary{border-color:rgba(245,158,11,.32);background:rgba(245,158,11,.14);color:var(--accent)}
+    .notif-action.primary:hover{background:rgba(245,158,11,.22)}
+
+    /* ---------- FORMS ---------- */
+    .form-body{padding:24px}
+    .form-group{margin-bottom:16px}
+    .form-group label{display:block;margin-bottom:7px;font-size:12px;font-weight:600;color:var(--text2)}
+    .form-input,.form-select{
+      width:100%;background:rgba(8,13,26,.6);border:1px solid var(--border);border-radius:10px;
+      padding:11px 13px;color:#fff;font-size:13px;outline:none;transition:.2s;font-family:inherit;
+      user-select:text;-webkit-user-select:text;pointer-events:auto;
+    }
+    .form-input:not(:disabled):not([readonly]),.form-select:not(:disabled){cursor:text}
+    /* Cubre búsquedas y controles creados dinámicamente en cualquier módulo ROOT. */
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(:disabled):not([readonly]),
+    textarea:not(:disabled):not([readonly]),select:not(:disabled){
+      pointer-events:auto;user-select:text;-webkit-user-select:text;cursor:text;
+    }
+    input[type="checkbox"]:not(:disabled),input[type="radio"]:not(:disabled),select:not(:disabled){pointer-events:auto}
+    .form-input:focus,.form-select:focus{border-color:rgba(245,158,11,.5);box-shadow:0 0 0 3px rgba(245,158,11,.09)}
+    .form-input:disabled{opacity:.6;cursor:not-allowed}
+    .form-input::placeholder{color:var(--text3)}
+    .form-select{cursor:pointer}
+    .form-select option{background:#121a2e;color:#fff}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .form-hint{color:var(--text3);font-size:10.5px;margin-top:6px;display:block}
+    .form-footer{display:flex;justify-content:flex-end;margin-top:6px}
+    .module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;margin-top:4px}
+    .module-option{
+      position:relative;display:flex;align-items:flex-start;gap:10px;min-height:72px;padding:12px 11px;
+      border:1px solid var(--border);border-radius:14px;cursor:pointer;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;
+      background:linear-gradient(150deg,rgba(255,255,255,.035),rgba(8,13,26,.5));overflow:hidden;
+    }
+    .module-option::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:.18s;background:linear-gradient(135deg,rgba(245,158,11,.16),transparent 60%)}
+    .module-option:hover{transform:translateY(-2px);border-color:rgba(245,158,11,.38)}
+    .module-option:focus-within{outline:2px solid rgba(245,158,11,.35);outline-offset:2px}
+    .module-option:has(input:checked){border-color:rgba(245,158,11,.55);background:linear-gradient(150deg,rgba(245,158,11,.13),rgba(8,13,26,.5));box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.07)}
+    .module-option:has(input:checked)::before{opacity:1}
+    .module-option input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+    .module-check{
+      position:absolute;top:10px;right:10px;width:17px;height:17px;border-radius:5px;flex-shrink:0;
+      border:1px solid var(--border2);background:rgba(8,13,26,.65);display:flex;align-items:center;justify-content:center;transition:.18s;
+    }
+    .module-check i{font-size:12px;color:#0b1120;opacity:0}
+    .module-option:has(input:checked) .module-check{background:var(--accent);border-color:var(--accent);box-shadow:0 0 12px rgba(245,158,11,.42)}
+    .module-option:has(input:checked) .module-check i{opacity:1}
+    .module-ico{
+      width:32px;height:32px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+      font-size:17px;color:var(--accent);background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.18);
+    }
+    .module-copy{position:relative;flex:1;min-width:0;padding-right:14px}
+    .module-name{display:block;font-size:12.5px;font-weight:650;color:var(--text);line-height:1.25}
+    .module-desc{display:block;font-size:10.5px;color:var(--text3);margin-top:3px;line-height:1.35}
+    .module-option.disabled{opacity:.38;pointer-events:none;filter:grayscale(.45)}
+    .switch-row{display:inline-flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid var(--border);border-radius:11px;background:rgba(255,255,255,.03);font-size:12px;color:var(--text2);cursor:pointer}
+    .switch-row input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+    .switch-row i{font-size:16px;color:var(--accent)}
+
+    /* ---------- MODAL ---------- */
+    .modal{display:none;position:fixed;inset:0;background:rgba(3,6,14,.78);backdrop-filter:blur(8px);align-items:center;justify-content:center;z-index:1000}
+    .modal.active{display:flex;animation:fadeIn .2s}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .modal-content{background:linear-gradient(165deg,#172033,#0f1628);border:1px solid var(--border2);border-radius:18px;width:680px;max-width:calc(100vw - 40px);max-height:90vh;overflow-y:auto;box-shadow:0 50px 100px rgba(0,0,0,.7);animation:modalIn .25s ease}
+    @keyframes modalIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .modal-header{padding:22px 26px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .modal-header h3{font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px}
+    .modal-close{background:none;border:none;color:var(--text3);font-size:22px;cursor:pointer;transition:.2s;padding:2px;border-radius:8px}
+    .modal-close:hover{color:var(--text);background:rgba(255,255,255,.06)}
+    .modal-body{padding:24px 26px}
+    .modal-footer{padding:16px 26px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;background:rgba(8,13,26,.35)}
+    .notice{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);border-radius:11px;padding:13px 15px;color:#34d399;font-size:12px;display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+    .notice i{font-size:16px;margin-top:1px}
+
+    @media (max-width:1360px){
+      .stats-grid{grid-template-columns:repeat(3,1fr)}
+      .dash-grid{grid-template-columns:1fr}
+    }
+    @media (max-width:1100px){
+      .sidebar{width:230px}
+      .hero{flex-direction:column;align-items:flex-start}
+    }
+
+    .theme-toggle{
+      width:38px;height:38px;border-radius:10px;border:1px solid var(--border);
+      background:rgba(255,255,255,.03);color:var(--text2);cursor:pointer;
+      display:flex;align-items:center;justify-content:center;font-size:18px;transition:.2s;
+    }
+    .theme-toggle:hover{color:var(--text);border-color:var(--border2)}
+
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px}
+    .detail-item{display:flex;flex-direction:column;gap:3px;min-width:0}
+    .detail-item span{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);font-weight:700}
+    .detail-item strong{font-size:13px;font-weight:600;color:var(--text);word-break:break-word;line-height:1.4}
+    .detail-item.full{grid-column:1/-1}
+    .detail-item strong.badge{display:inline-flex;align-self:flex-start}
+
+    .biz-dash-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:linear-gradient(160deg,rgba(23,32,54,.9),rgba(15,22,41,.9));border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;margin-bottom:20px}
+    .biz-dash-info{flex:1;min-width:220px}
+    .biz-dash-info h2{font-size:20px;font-weight:800;letter-spacing:-.2px;margin-top:6px}
+    .biz-dash-info p{font-size:12px;color:var(--text2);margin-top:4px}
+    .biz-dash-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--text3)}
+    .biz-dash-meta b{color:var(--text2)}
+    .biz-dash-actions{display:flex;gap:8px;flex-wrap:wrap}
+    [data-theme="light"] .biz-dash-head{background:linear-gradient(160deg,#ffffff,#f8fafc)}
+
+    [data-theme="light"]{
+      --bg:#f1f5f9;--bg2:#ffffff;--card:#ffffff;--card2:#f8fafc;
+      --border:rgba(15,23,42,.10);--border2:rgba(15,23,42,.16);
+      --text:#0f172a;--text2:#475569;--text3:#64748b;
+      --accent:#d97706;--accent2:#b45309;--success:#059669;--warn:#d97706;
+      --danger:#dc2626;--info:#2563eb;--purple:#7c3aed;
+      --shadow:0 20px 50px rgba(15,23,42,.12);
+    }
+    [data-theme="light"] body{
+      background:var(--bg);
+      background-image:radial-gradient(900px 600px at 78% -10%,rgba(245,158,11,.12),transparent 60%),
+                       radial-gradient(700px 500px at 0% 100%,rgba(99,102,241,.10),transparent 60%);
+    }
+    [data-theme="light"] .sidebar{background:linear-gradient(180deg,#ffffff,#f8fafc)}
+    [data-theme="light"] .header{background:rgba(255,255,255,.82)}
+    [data-theme="light"] .clock{background:rgba(15,23,42,.04)}
+    [data-theme="light"] .notif-popover{
+      background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(241,245,249,.9) 62%,rgba(238,242,255,.92));
+      border-color:rgba(255,255,255,.95);
+      box-shadow:0 30px 90px rgba(15,23,42,.22),inset 0 1px 0 #fff;
+    }
+    [data-theme="light"] .notif-popover::before{background:radial-gradient(ellipse at center,rgba(245,158,11,.18),transparent 68%)}
+    [data-theme="light"] .notif-popover::after{background:rgba(255,255,255,.96);border-color:rgba(255,255,255,.95)}
+    [data-theme="light"] .notif-head,[data-theme="light"] .notif-foot{border-color:rgba(15,23,42,.08)}
+    [data-theme="light"] .notif-mini-btn{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.08);color:var(--text3)}
+    [data-theme="light"] .notif-mini-btn:hover{background:rgba(15,23,42,.09);color:var(--text)}
+    [data-theme="light"] .notif-item{background:rgba(255,255,255,.6);border-color:rgba(15,23,42,.06)}
+    [data-theme="light"] .notif-item:hover{background:rgba(255,255,255,.85);border-color:rgba(15,23,42,.1)}
+    [data-theme="light"] .notif-item.unread{background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.24)}
+    [data-theme="light"] .notif-action{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.08);color:var(--text2)}
+    [data-theme="light"] .notif-action:hover{background:rgba(15,23,42,.09);color:var(--text)}
+    [data-theme="light"] .notif-action.primary{background:rgba(217,119,6,.13);border-color:rgba(217,119,6,.24);color:#b45309}
+    [data-theme="light"] .module-option{background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(241,245,249,.78));border-color:rgba(15,23,42,.08)}
+    [data-theme="light"] .module-option:hover{border-color:rgba(217,119,6,.4)}
+    [data-theme="light"] .module-option:has(input:checked){background:linear-gradient(150deg,rgba(245,158,11,.16),rgba(255,255,255,.94));border-color:rgba(217,119,6,.48);box-shadow:0 8px 22px rgba(15,23,42,.1)}
+    [data-theme="light"] .module-check{background:rgba(255,255,255,.9);border-color:rgba(15,23,42,.18)}
+    [data-theme="light"] .module-option:has(input:checked) .module-check{background:#d97706;border-color:#d97706}
+    [data-theme="light"] .module-ico{background:rgba(217,119,6,.1);border-color:rgba(217,119,6,.18);color:#b45309}
+    [data-theme="light"] .module-desc{color:var(--text3)}
+    [data-theme="light"] .switch-row{background:rgba(15,23,42,.03)}
+    [data-theme="light"] .hero{
+      background:linear-gradient(120deg,rgba(245,158,11,.14),rgba(255,255,255,.95) 45%,rgba(99,102,241,.12));
+    }
+    [data-theme="light"] .hero-badge{color:#b45309}
+    [data-theme="light"] .hero-ring::after{background:#ffffff}
+    [data-theme="light"] .stat-card{background:linear-gradient(160deg,#ffffff,#f8fafc)}
+    [data-theme="light"] .stat-card:hover{box-shadow:0 18px 34px rgba(15,23,42,.10)}
+    [data-theme="light"] .card{background:#ffffff;box-shadow:0 16px 40px rgba(15,23,42,.08)}
+    [data-theme="light"] .donut{box-shadow:inset 0 0 24px rgba(15,23,42,.08)}
+    [data-theme="light"] .donut-hole{background:#ffffff;box-shadow:0 0 0 8px rgba(15,23,42,.04)}
+    [data-theme="light"] .legend-item,
+    [data-theme="light"] .upcoming-item{background:rgba(15,23,42,.03)}
+    [data-theme="light"] .legend-item:hover,
+    [data-theme="light"] .upcoming-item:hover{background:rgba(15,23,42,.06)}
+    [data-theme="light"] .search-input,
+    [data-theme="light"] .form-input,
+    [data-theme="light"] .form-select{background:#f1f5f9;color:var(--text)}
+    [data-theme="light"] .table thead th{background:#f8fafc}
+    [data-theme="light"] .table tbody td{border-bottom-color:rgba(15,23,42,.06)}
+    [data-theme="light"] .table tbody tr:hover{background:rgba(245,158,11,.06)}
+    [data-theme="light"] .btn-ghost{background:rgba(15,23,42,.04)}
+    [data-theme="light"] .btn-ghost:hover{background:rgba(15,23,42,.08)}
+    [data-theme="light"] .icon-btn,
+    [data-theme="light"] .theme-toggle{background:rgba(15,23,42,.03)}
+    [data-theme="light"] .modal{background:rgba(15,23,42,.45)}
+    [data-theme="light"] .modal-content{background:linear-gradient(165deg,#ffffff,#f8fafc)}
+    [data-theme="light"] .modal-footer{background:#f8fafc}
+    [data-theme="light"] .form-select option{background:#ffffff;color:var(--text)}
+    [data-theme="light"] ::-webkit-scrollbar-thumb{background:rgba(15,23,42,.15)}
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sb-header">
+      <div class="brand">
+        <div class="brand-logo"><i class="ri-shield-star-line"></i></div>
+        <div class="brand-text">
+          <h2>LicorPOS</h2>
+          <p>Panel ROOT · Licenciamiento</p>
+        </div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-sec">General</div>
+      <div class="nav-item active" data-view="dashboard"><i class="ri-dashboard-3-line"></i><span>Dashboard</span></div>
+      <div class="nav-sec">Negocios</div>
+      <div class="nav-item" data-view="negocios"><i class="ri-store-3-line"></i><span>Registrar Negocios</span></div>
+      <div class="nav-item" data-view="usuarios"><i class="ri-team-line"></i><span>Usuarios por Negocio</span></div>
+      <div class="nav-item" data-view="sucursales"><i class="ri-store-3-line"></i><span>Sucursales por Negocio</span></div>
+      <div class="nav-item" data-view="membresias"><i class="ri-vip-crown-line"></i><span>Membresías</span></div>
+      <div class="nav-item" data-view="ingresos"><i class="ri-bill-line"></i><span>Comprobantes ROOT</span></div>
+      <div class="nav-sec">Sistema</div>
+      <div class="nav-item" data-view="iva"><i class="ri-percent-line"></i><span>IVA</span></div>
+      <div class="nav-item" data-view="nube"><i class="ri-cloud-line"></i><span>Copias en la Nube</span></div>
+      <div class="nav-item" data-view="actualizaciones"><i class="ri-download-cloud-2-line"></i><span>Actualizaciones</span></div>
+      <div class="nav-item" data-view="config"><i class="ri-settings-3-line"></i><span>Configuración</span></div>
+    </nav>
+    <div class="user-sec">
+      <div class="user-card">
+        <div class="avatar">R</div>
+        <div class="user-info">
+          <div class="user-name">SUPER ADMIN</div>
+          <div class="user-role">ROOT</div>
+        </div>
+        <button class="logout" onclick="logout()" title="Cerrar sesión"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="header">
+      <div class="header-left">
+        <div class="header-title" id="pageTitle">Dashboard</div>
+        <div class="header-crumb"><i class="ri-arrow-right-s-line"></i><span>Panel de control</span></div>
+      </div>
+      <div class="header-right">
+            <button class="notif-btn" id="btnNotificaciones" onclick="abrirNotificaciones(event)" title="Notificaciones" aria-label="Notificaciones" aria-expanded="false"><i class="ri-notification-3-line"></i><span class="notif-badge" id="notifBadge" hidden>0</span></button>
+            <span class="status-pill" id="sysStatusPill">Sistema en línea</span>
+            <button class="btn btn-success" id="btnSyncStatus" onclick="recargarTodoSistema()" style="gap:8px;padding:8px 14px;border-radius:999px;font-size:11px;text-transform:uppercase;letter-spacing:0.6px"><i class="ri-database-2-line"></i><span id="syncStatusText">Sincronizando...</span></button>
+        <div class="clock"><i class="ri-time-line"></i> <span id="reloj"></span></div>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Cambiar tema"><i class="ri-sun-line" id="themeIcon"></i></button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- ================= DASHBOARD ================= -->
+      <div class="view active" id="view-dashboard">
+
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="hero-badge"><i class="ri-shield-check-line"></i> Control de licencias</span>
+            <h1>Bienvenido de nuevo, <span>SUPER ADMIN</span></h1>
+            <p>Supervisa el estado de tus negocios, licencias y vencimientos desde un solo lugar.</p>
+            <div class="hero-actions">
+              <button class="btn btn-gold" onclick="irA('negocios')"><i class="ri-add-line"></i> Registrar negocio</button>
+              <button class="btn btn-ghost" onclick="irA('usuarios')"><i class="ri-user-add-line"></i> Crear usuario</button>
+            </div>
+          </div>
+          <div class="hero-side">
+            <div class="hero-ring-wrap">
+              <div class="hero-ring" id="heroRing">
+                <div class="hero-ring-inner">
+                  <strong id="heroPct">0%</strong>
+                  <span>Activas</span>
+                </div>
+              </div>
+            </div>
+            <div class="hero-stat">
+              <strong id="heroActivos">0</strong>
+              <span>licencias activas</span>
+              <small>de <b id="heroTotal">0</b> negocios<br>registrados</small>
+            </div>
+          </div>
+        </section>
+
+        <div class="stats-grid stats-grid-root">
+          <div class="stat-card" data-tone="gold">
+            <div class="stat-top">
+              <div class="stat-label">Total Negocios</div>
+              <div class="stat-icon"><i class="ri-store-3-line"></i></div>
+            </div>
+            <div class="stat-value" id="sTotal">0</div>
+            <div class="stat-foot"><i class="ri-database-2-line"></i> Registrados en el sistema</div>
+          </div>
+          <div class="stat-card" data-tone="green">
+            <div class="stat-top">
+              <div class="stat-label">Activos</div>
+              <div class="stat-icon"><i class="ri-checkbox-circle-line"></i></div>
+            </div>
+            <div class="stat-value" id="sActivos">0</div>
+            <div class="stat-foot"><i class="ri-arrow-up-line"></i> Licencias vigentes</div>
+          </div>
+          <div class="stat-card" data-tone="blue">
+            <div class="stat-top">
+              <div class="stat-label">En Mora</div>
+              <div class="stat-icon"><i class="ri-time-line"></i></div>
+            </div>
+            <div class="stat-value" id="sMora">0</div>
+            <div class="stat-foot"><i class="ri-alert-line"></i> Dentro del periodo de gracia</div>
+          </div>
+          <div class="stat-card" data-tone="red">
+            <div class="stat-top">
+              <div class="stat-label">Vencidos / Bloqueados</div>
+              <div class="stat-icon"><i class="ri-close-circle-line"></i></div>
+            </div>
+            <div class="stat-value" id="sVencidos">0</div>
+            <div class="stat-foot"><i class="ri-lock-line"></i> Requieren renovación</div>
+          </div>
+          <div class="stat-card" data-tone="purple">
+            <div class="stat-top">
+              <div class="stat-label">Suspendidos</div>
+              <div class="stat-icon"><i class="ri-forbid-line"></i></div>
+            </div>
+            <div class="stat-value" id="sSuspendidos">0</div>
+            <div class="stat-foot"><i class="ri-pause-circle-line"></i> Acceso deshabilitado</div>
+          </div>
+          <div class="stat-card" data-tone="green" style="cursor:pointer" onclick="irA('ingresos')">
+            <div class="stat-top">
+              <div class="stat-label">Ingresos ROOT</div>
+              <div class="stat-icon"><i class="ri-bill-line"></i></div>
+            </div>
+            <div class="stat-value" id="sIngresos">$0.00</div>
+            <div class="stat-foot"><i class="ri-calendar-line"></i> <span id="sIngresosMes">Este mes: $0.00</span></div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ri-pie-chart-2-line" style="color:var(--accent)"></i> Estado de Licencias</h3>
+              <span class="card-sub">Distribución actual</span>
+            </div>
+            <div class="chart-body">
+              <div class="donut-wrap">
+                <div class="donut" id="donutChart">
+                  <div class="donut-hole">
+                    <strong id="donutTotal">0</strong>
+                    <span>Negocios</span>
+                  </div>
+                </div>
+              </div>
+              <div class="legend">
+                <div class="legend-item">
+                  <span class="legend-dot" style="background:#10b981"></span>
+                  <span>Activos</span>
+                  <strong id="legendActivos">0</strong>
+                  <span class="legend-pct" id="legendActivosPct">0%</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot" style="background:#3b82f6"></span>
+                  <span>En mora</span>
+                  <strong id="legendMora">0</strong>
+                  <span class="legend-pct" id="legendMoraPct">0%</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot" style="background:#f87171"></span>
+                  <span>Vencidos</span>
+                  <strong id="legendVencidos">0</strong>
+                  <span class="legend-pct" id="legendVencidosPct">0%</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot" style="background:#a78bfa"></span>
+                  <span>Suspendidos</span>
+                  <strong id="legendSuspendidos">0</strong>
+                  <span class="legend-pct" id="legendSuspendidosPct">0%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ri-calendar-event-line" style="color:var(--accent)"></i> Próximos Vencimientos</h3>
+              <button class="btn btn-ghost" onclick="irA('negocios')">Ver todos <i class="ri-arrow-right-line"></i></button>
+            </div>
+            <div class="upcoming-body" id="listaProximos"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ri-line-chart-line" style="color:var(--success)"></i> Ingresos ROOT</h3>
+              <span class="card-sub">Últimos 7 días</span>
+            </div>
+            <div class="line-chart-body">
+              <div class="line-chart-legend"><span><i style="background:var(--success)"></i> Ingresos</span></div>
+              <canvas id="rootChartIngresos" aria-label="Gráfica lineal de ingresos ROOT de los últimos 7 días"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ri-bar-chart-line" style="color:var(--info)"></i> Negocios Registrados</h3>
+              <span class="card-sub">Últimos 6 meses</span>
+            </div>
+            <div class="line-chart-body">
+              <div class="line-chart-legend"><span><i style="background:var(--info);border-radius:2px"></i> Registros</span></div>
+              <canvas id="rootChartNegocios" aria-label="Gráfica de barras de negocios registrados en los últimos 6 meses"></canvas>
+            </div>
+          </div>
+
+          <div class="card" id="rootHealthCard">
+            <div class="card-header">
+              <h3><i class="ri-heart-pulse-line" style="color:var(--success)"></i> Estado del sistema</h3>
+              <span class="card-sub" id="rootHealthEstado">Verificando...</span>
+            </div>
+            <div class="upcoming-body" id="rootHealthDetalle"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-list-check-2" style="color:var(--accent)"></i> Negocios Recientes</h3>
+            <div class="table-tools">
+              <div class="search-box">
+                <i class="ri-search-line"></i>
+                <input class="search-input" id="dashSearch" type="text" placeholder="Buscar negocio, propietario o código...">
+              </div>
+              <button class="btn btn-gold" onclick="irA('negocios')"><i class="ri-add-line"></i> Nuevo Negocio</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Código</th><th>Comercial</th><th>Propietario</th><th>Teléfono</th><th>Activación</th><th>Vencimiento</th><th>Días Mora</th><th>Estatus</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaDash"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= NEGOCIOS ================= -->
+      <div class="view" id="view-negocios">
+        <div class="card" style="margin-bottom:22px">
+          <div class="card-header">
+            <h3><i class="ri-store-add-line" style="color:var(--accent)"></i> Registrar Nuevo Negocio</h3>
+            <span class="card-sub">Completa los datos del negocio</span>
+          </div>
+          <div class="form-body">
+            <div class="form-row">
+              <div class="form-group"><label>Razón Social *</label><input class="form-input" id="nRazon" placeholder="Ej. Comercializadora El Buen Sabor S.A."></div>
+              <div class="form-group"><label>Nombre Comercial *</label><input class="form-input" id="nComercial" placeholder="Ej. Licorería El Buen Sabor"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Propietario</label><input class="form-input" id="nPropietario" placeholder="Nombre del propietario"></div>
+              <div class="form-group"><label>Teléfono / Celular</label><input class="form-input" id="nTelefono" placeholder="Ej. 3001234567"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Correo Electrónico</label><input class="form-input" id="nCorreo" placeholder="correo@ejemplo.com"></div>
+              <div class="form-group"><label>NIT del negocio (incluye dígito de verificación)</label><input class="form-input" id="nRfc" placeholder="Ej. 900123456-7"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Ciudad</label><input class="form-input" id="nCiudad" placeholder="Ciudad"></div>
+              <div class="form-group"><label>WhatsApp de Contacto (para aviso)</label><input class="form-input" id="nWhatsapp" placeholder="573001234567"></div>
+            </div>
+            <div class="form-group"><label>Membresía *</label><select class="form-select" id="nMembresia" onchange="actualizarModulosCrearRoot(); actualizarTotalMembresia('n')"></select><small class="form-hint">Define los módulos permitidos y el precio mensual.</small></div>
+            <div class="form-group"><label>Dirección</label><input class="form-input" id="nDireccion" placeholder="Dirección del negocio"></div>
+            <div class="form-row">
+              <div class="form-group"><label>Meses a adquirir *</label><input type="number" class="form-input" id="nMeses" value="1" min="1" oninput="sincronizarMesesADias('n')"></div>
+              <div class="form-group"><label>Días de Mora *</label><input type="number" class="form-input" id="nMora" value="5"></div>
+            </div>
+            <input type="hidden" id="nDias" value="30">
+            <div class="form-group"><label>Total a pagar</label><input class="form-input" id="nPrecioEstimado" disabled value="$0.00"><small class="form-hint">Precio mensual de la membresía × meses adquiridos.</small></div>
+            <div class="form-group"><label>Fecha de Activación</label><input type="date" class="form-input" id="nFechaAct"></div>
+            <div class="form-group"><label>Clave de activación</label><input class="form-input" id="nClaveActivacion" readonly placeholder="Se genera al registrar o renovar el negocio" style="letter-spacing:2px;font-weight:600"><small class="form-hint">Cambia automáticamente cada vez que el negocio inicia o renueva su membresía.</small></div>
+            <div class="form-footer"><button class="btn btn-gold" onclick="crearNegocio()"><i class="ri-save-line"></i> Registrar y Generar Código</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-list-settings-line" style="color:var(--accent)"></i> Todos los Negocios</h3>
+            <button class="btn btn-ghost" onclick="recargarTodoSistema()"><i class="ri-refresh-line"></i> Actualizar</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Código</th><th>Razón Social</th><th>Comercial</th><th>Propietario</th><th>Membresía</th><th>Teléfono</th><th>Fecha Act.</th><th>Vencimiento</th><th>Días Mora</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaNegocios"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= DASHBOARD DEL NEGOCIO (VISTA ROOT) ================= -->
+      <div class="view" id="view-negocio-dashboard">
+        <div class="biz-dash-head">
+          <button class="btn btn-ghost" onclick="volverDeDashboardNegocio()"><i class="ri-arrow-left-line"></i> Volver</button>
+          <div class="biz-dash-info">
+            <span class="hero-badge" id="bdgCodigo"><i class="ri-store-3-line"></i></span>
+            <h2 id="bdgNombre">Negocio</h2>
+            <p id="bdgInfo"></p>
+            <div class="biz-dash-meta">
+              <span id="bdgEstado"></span>
+              <span>Vence: <b id="bdgVence">-</b></span>
+              <span>Mora: <b id="bdgMora">-</b></span>
+              <span>Usuarios: <b id="bdUsuarios">0</b></span>
+            </div>
+          </div>
+          <div class="biz-dash-actions">
+            <select id="rootUsuarioVista" class="form-select" style="max-width:190px" aria-label="Usuario para vista operativa"><option value="">Elegir usuario</option></select>
+            <button class="btn btn-gold" onclick="entrarVistaUsuarioNegocio()"><i class="ri-login-box-line"></i> Ver como usuario</button>
+            <button class="btn btn-ghost" onclick="verFichaNegocio()"><i class="ri-file-info-line"></i> Ficha</button>
+            <button class="btn btn-gold" onclick="editarNegocioVisto()"><i class="ri-edit-line"></i> Editar negocio</button>
+            <button class="btn btn-ghost" onclick="recargarTodoSistema()"><i class="ri-refresh-line"></i> Actualizar</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card" data-tone="blue">
+            <div class="stat-top"><div class="stat-label">Ventas de Hoy</div><div class="stat-icon"><i class="ri-shopping-cart-line"></i></div></div>
+            <div class="stat-value" id="bdVentasHoy">0</div>
+            <div class="stat-foot"><i class="ri-calendar-line"></i> Operaciones registradas</div>
+          </div>
+          <div class="stat-card" data-tone="green">
+            <div class="stat-top"><div class="stat-label">Total Vendido Hoy</div><div class="stat-icon"><i class="ri-money-dollar-circle-line"></i></div></div>
+            <div class="stat-value" id="bdTotalHoy">$0.00</div>
+            <div class="stat-foot"><i class="ri-line-chart-line"></i> Ingresos del día</div>
+          </div>
+          <div class="stat-card" data-tone="gold">
+            <div class="stat-top"><div class="stat-label">Productos Activos</div><div class="stat-icon"><i class="ri-box-3-line"></i></div></div>
+            <div class="stat-value" id="bdProductos">0</div>
+            <div class="stat-foot"><i class="ri-stack-line"></i> En catálogo</div>
+          </div>
+          <div class="stat-card" data-tone="red">
+            <div class="stat-top"><div class="stat-label">Stock Bajo</div><div class="stat-icon"><i class="ri-alert-line"></i></div></div>
+            <div class="stat-value" id="bdStockBajo">0</div>
+            <div class="stat-foot"><i class="ri-error-warning-line"></i> Requieren reposición</div>
+          </div>
+          <div class="stat-card" data-tone="purple">
+            <div class="stat-top"><div class="stat-label">Valor Inventario</div><div class="stat-icon"><i class="ri-database-2-line"></i></div></div>
+            <div class="stat-value" id="bdInventario">$0.00</div>
+            <div class="stat-foot"><i class="ri-price-tag-3-line"></i> Al costo de compra</div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ri-bill-line" style="color:var(--accent)"></i> Ventas Recientes</h3>
+              <span class="card-sub">Últimos movimientos</span>
+            </div>
+            <div class="table-container">
+              <table class="table">
+                <thead><tr><th>Folio</th><th>Fecha</th><th>Cajero</th><th>Cliente / Mesa</th><th>Pago</th><th style="text-align:right">Total</th></tr></thead>
+                <tbody id="bdTablaVentas"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ri-alert-line" style="color:var(--danger)"></i> Productos con Stock Bajo</h3>
+              <span class="card-sub">Requieren reposición</span>
+            </div>
+            <div class="table-container">
+              <table class="table">
+                <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Stock</th><th>Mín.</th></tr></thead>
+                <tbody id="bdTablaStock"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:22px">
+          <div class="card-header" style="flex-wrap:wrap;gap:12px">
+            <h3><i class="ri-file-list-3-line" style="color:var(--accent)"></i> Comprobantes del Negocio</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <input class="form-input" id="bdFiltroFactura" placeholder="Buscar folio, cliente o mesa" style="width:240px" oninput="programarBusquedaFacturasRoot()">
+              <input type="date" class="form-input" id="bdFiltroFacturaFecha" style="width:auto" onchange="cargarFacturasRoot()">
+              <button class="btn btn-ghost" onclick="limpiarFiltrosFacturasRoot()"><i class="ri-filter-off-line"></i> Limpiar</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Folio</th><th>Fecha</th><th>Cajero</th><th>Cliente / Mesa</th><th>Pago</th><th style="text-align:right">Total</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="bdTablaFacturas"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="view" id="view-usuarios">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-team-line" style="color:var(--accent)"></i> Crear Usuario para Negocio</h3>
+            <span class="card-sub">Asigna accesos al sistema</span>
+          </div>
+          <div class="form-body">
+            <div class="form-row">
+              <div class="form-group"><label>Seleccionar Negocio *</label><select class="form-select" id="selNegocio" onchange="actualizarModulosCrearRoot()"></select></div>
+              <div class="form-group"><label>Nombre Completo</label><input class="form-input" id="unombre" placeholder="Nombre del usuario"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Sucursal asignada *</label><select class="form-select" id="uSucursal"></select><small class="form-hint">ROOT define la sucursal del administrador o cajero. Si no la cambias, queda en la principal.</small></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Usuario *</label><input class="form-input" id="uuser" placeholder="usuario" autocomplete="off"></div>
+              <div class="form-group"><label>Contraseña *</label><input type="password" class="form-input" id="upass" placeholder="Mínimo 4 caracteres" autocomplete="new-password"></div>
+            </div>
+            <div class="form-group"><label>Rol</label><select class="form-select" id="urol" onchange="actualizarModulosCrearRoot()"><option value="cajero">Cajero</option><option value="admin">Administrador</option></select></div>
+            <div class="form-group" id="uMaestraGroup"><label>Clave maestra del administrador *</label><input type="password" class="form-input" id="umaestra" placeholder="Mínimo 4 caracteres" autocomplete="new-password"><small class="form-hint">Obligatoria para administradores. Se almacena cifrada y con hash.</small></div>
+            <div class="form-group" id="nuModulosGroup">
+              <label>Módulos permitidos</label>
+              <div class="module-grid" id="nuModulos"></div>
+              <small class="form-hint" id="nuModulosHint">Selecciona los módulos que el usuario podrá usar. Venta siempre habilita Caja.</small>
+              <div class="notice" id="nuAdminNotice" style="display:none"><i class="ri-shield-star-line"></i><span>ROOT define los módulos del administrador. Usuarios, Configuración y Auditoría siguen siendo exclusivos del rol administrador.</span></div>
+            </div>
+            <div class="form-footer"><button class="btn btn-gold" onclick="crearUsuarioNegocio()"><i class="ri-user-add-line"></i> Crear Usuario</button></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-user-settings-line" style="color:var(--accent)"></i> Usuarios por Negocio</h3>
+            <button class="btn btn-ghost" onclick="listarUsuarios()"><i class="ri-refresh-line"></i> Cargar</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Negocio</th><th>Usuario</th><th>Sucursal</th><th>Contraseña</th><th>Clave maestra</th><th>Nombre</th><th>Rol</th><th>Módulos</th><th>Estado</th><th>Creado</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaUsuariosNeg"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= SUCURSALES ================= -->
+      <div class="view" id="view-sucursales">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-store-3-line" style="color:var(--accent)"></i> Sucursales por Negocio</h3>
+            <span class="card-sub">1 principal + máximo 2 adicionales</span>
+          </div>
+          <div class="form-body">
+            <div class="notice" style="margin:0 0 14px"><i class="ri-information-line"></i><span>Aquí solo aparecen los negocios cuya membresía incluye el módulo de sucursales (plan más alto). Cada uno tiene una sucursal principal creada automáticamente, se pueden registrar 2 sucursales adicionales (3 en total) y quedan asociadas a la principal.</span></div>
+            <div class="form-row">
+              <div class="form-group"><label>Negocio *</label><select class="form-select" id="sucNegocio" onchange="cargarTablaSucursalesRoot()"></select></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Nombre de la sucursal *</label><input class="form-input" id="sucNombre" placeholder="Ej. Sucursal Centro"></div>
+              <div class="form-group"><label>Código</label><input class="form-input" id="sucCodigo" placeholder="Opcional"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Razón social</label><input class="form-input" id="sucRazonSocial" placeholder="Opcional"></div>
+              <div class="form-group"><label>Propietario</label><input class="form-input" id="sucPropietario" placeholder="Opcional"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Dirección</label><input class="form-input" id="sucDireccion" placeholder="Opcional"></div>
+              <div class="form-group"><label>Ciudad</label><input class="form-input" id="sucCiudad" placeholder="Opcional"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Teléfono</label><input class="form-input" id="sucTelefono" placeholder="Opcional"></div>
+              <div class="form-group"><label>WhatsApp</label><input class="form-input" id="sucWhatsapp" placeholder="Opcional"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Correo</label><input class="form-input" id="sucCorreo" placeholder="Opcional"></div>
+              <div class="form-group"><label>RFC</label><input class="form-input" id="sucRfc" placeholder="Opcional"></div>
+            </div>
+            <div class="form-footer">
+              <button class="btn btn-gold" id="sucBtnGuardar" onclick="guardarSucursalRoot()"><i class="ri-add-line"></i> Registrar sucursal</button>
+              <button class="btn btn-ghost" id="sucBtnCancelar" style="display:none" onclick="cancelarEdicionSucursalRoot()">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-list-check-2" style="color:var(--success)"></i> Sucursales del negocio</h3>
+            <button class="btn btn-ghost" onclick="cargarTablaSucursalesRoot()"><i class="ri-refresh-line"></i> Cargar</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Sucursal</th><th>Asociada a</th><th>Ciudad</th><th>Contacto</th><th>Bodegas</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaSucursalesRoot"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MEMBRESÍAS ================= -->
+      <div class="view" id="view-membresias">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-vip-crown-line" style="color:var(--accent)"></i> Planes de Membresía</h3>
+            <button class="btn btn-gold" onclick="nuevaMembresiaRoot()"><i class="ri-add-line"></i> Nueva membresía</button>
+          </div>
+          <div class="form-body">
+            <div class="notice"><i class="ri-information-line"></i><span>Cada membresía define los módulos permitidos y su precio mensual. La vigencia y el total se definen al registrar o renovar el negocio.</span></div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Nombre</th><th>Descripción</th><th>Precio</th><th>Módulos</th><th>Estado</th><th>Creada</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaMembresias"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= INGRESOS ================= -->
+      <div class="view" id="view-ingresos">
+        <div class="stats-grid" style="margin-bottom:22px">
+          <div class="stat-card" data-tone="green"><div class="stat-top"><div class="stat-label">Total general</div><div class="stat-icon"><i class="ri-money-dollar-circle-line"></i></div></div><div class="stat-value" id="ingTotal">$0.00</div><div class="stat-foot"><i class="ri-line-chart-line"></i> Ingresos registrados</div></div>
+          <div class="stat-card" data-tone="gold"><div class="stat-top"><div class="stat-label">Total del mes</div><div class="stat-icon"><i class="ri-calendar-line"></i></div></div><div class="stat-value" id="ingMes">$0.00</div><div class="stat-foot"><i class="ri-calendar-event-line"></i> Mes en curso</div></div>
+          <div class="stat-card" data-tone="blue"><div class="stat-top"><div class="stat-label">Cantidad</div><div class="stat-icon"><i class="ri-bill-line"></i></div></div><div class="stat-value" id="ingCantidad">0</div><div class="stat-foot"><i class="ri-list-check"></i> Comprobantes de ingreso</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header" style="flex-wrap:wrap;gap:12px">
+            <h3><i class="ri-bill-line" style="color:var(--success)"></i> Comprobantes ROOT</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <select class="form-select" id="ingFiltroNegocio" style="width:auto;min-width:190px" onchange="cargarIngresos()"><option value="">Todos los negocios</option></select>
+              <input type="date" class="form-input" id="ingFiltroDesde" style="width:auto" aria-label="Desde" onchange="cargarIngresos()">
+              <input type="date" class="form-input" id="ingFiltroHasta" style="width:auto" aria-label="Hasta" onchange="cargarIngresos()">
+              <button class="btn btn-ghost" onclick="limpiarFiltrosIngresos()"><i class="ri-filter-off-line"></i> Limpiar</button>
+              <button class="btn btn-gold" onclick="nuevoIngresoRoot()"><i class="ri-add-line"></i> Registrar ingreso</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Fecha</th><th>Negocio</th><th>Membresía</th><th>Concepto</th><th>Método</th><th>Referencia</th><th style="text-align:right">Total</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaIngresos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= COPIAS EN LA NUBE ================= -->
+      <div class="view" id="view-nube">
+        <div class="card" style="border-color:rgba(245,158,11,.35)">
+          <div class="card-header">
+            <h3><i class="ri-computer-line" style="color:#f59e0b"></i> Restaurar todo en este equipo</h3>
+          </div>
+          <div class="form-body">
+            <div class="notice" style="margin-bottom:14px">
+              <i class="ri-database-2-line"></i>
+              <span>Trae desde la nube todos los negocios con sus ventas, productos, <b>usuarios y contraseñas</b>, además de los <b>usuarios ROOT</b> y la configuración general. Úsalo en un PC nuevo o después de formatear. Se reemplazan los datos locales y se guarda una copia de seguridad antes.</span>
+            </div>
+            <button class="btn btn-success" onclick="restaurarSistemaNube()"><i class="ri-download-cloud-2-line"></i> Restaurar sistema completo</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-cloud-line" style="color:var(--success)"></i> Copias de Seguridad en la Nube</h3>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost" onclick="cargarNube()"><i class="ri-refresh-line"></i> Actualizar</button>
+              <button class="btn btn-success" onclick="sincronizarFirebase()"><i class="ri-sync-line"></i> Sincronizar ahora</button>
+            </div>
+          </div>
+          <div class="form-body">
+            <div class="notice">
+              <i class="ri-folder-shield-2-line"></i>
+              <span>Aquí están los negocios respaldados en Firebase. Puedes <b>descargar</b> una copia actualizada o <b>restaurar</b> sus datos en este equipo. Al restaurar se guarda antes una copia de seguridad local.</span>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Negocio</th><th>Código</th><th>Estado</th><th>Última actualización</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaNube"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-top:22px;max-width:860px">
+          <div class="card-header">
+            <h3><i class="ri-information-line" style="color:var(--accent)"></i> Cómo funciona la recuperación</h3>
+          </div>
+          <div class="form-body">
+            <div class="notice" style="margin-bottom:12px">
+              <i class="ri-cloud-line"></i>
+              <span>Cada venta y cada cambio se sube a la nube en segundos. Si el computador se daña, instala la app en otro equipo e inicia sesión como root: aquí aparecerán los negocios respaldados.</span>
+            </div>
+            <div class="notice">
+              <i class="ri-key-2-line"></i>
+              <span>Las contraseñas viajan <b>cifradas con bcrypt</b>, nunca en texto plano. Con <b>Restaurar sistema completo</b> se recuperan también los usuarios ROOT, sus contraseñas y la configuración general en cualquier PC. La carpeta local de respaldos y el tema de cada equipo no se transfieren.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= ACTUALIZACIONES ================= -->
+      <div class="view" id="view-actualizaciones">
+        <div class="card" style="max-width:820px;border-color:rgba(59,130,246,.35)">
+          <div class="card-header">
+            <h3><i class="ri-download-cloud-2-line" style="color:var(--info)"></i> Versión del sistema</h3>
+            <span class="badge badge-info" id="updVersionBadge">—</span>
+          </div>
+          <div class="form-body">
+            <div class="notice" style="margin-bottom:14px">
+              <i class="ri-database-2-line"></i>
+              <span>Actualizar reemplaza <b>solo el programa</b>. Tus comprobantes, ventas, productos y usuarios siguen guardados en la base de datos local. Antes de instalar se crea un respaldo automático.</span>
+            </div>
+            <div class="notice"><i class="ri-information-line"></i><span id="updStatusText">Cargando estado de las actualizaciones...</span></div>
+            <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-ghost" onclick="buscarActualizaciones()"><i class="ri-search-line"></i> Buscar versión nueva</button>
+              <button class="btn btn-gold" id="updBtnInstalar" onclick="descargarEInstalarActualizacion()"><i class="ri-download-line"></i> Descargar e instalar ahora</button>
+            </div>
+            <div class="upd-progress" id="updProgressWrap" style="display:none">
+              <div class="upd-progress-track"><div class="upd-progress-bar" id="updProgressBar"></div></div>
+              <div class="form-hint" id="updProgressText"></div>
+            </div>
+            <small class="form-hint">La aplicación revisa automáticamente si hay una versión nueva. Las actualizaciones normales se instalan en segundo plano; las obligatorias muestran una ventana a los administradores hasta que las instalan.</small>
+          </div>
+        </div>
+
+        <div class="card" style="max-width:820px;margin-top:22px;border-color:rgba(245,158,11,.35)">
+          <div class="card-header">
+            <h3><i class="ri-upload-2-line" style="color:var(--accent)"></i> Publicar instalador nuevo</h3>
+          </div>
+          <div class="form-body">
+            <div class="form-group">
+              <label>Notas de la versión</label>
+              <input class="form-input" id="updPublishNotes" maxlength="4000" placeholder="Ej. Corrección de caja y clave maestra">
+              <small class="form-hint">El instalador se publicará como actualización obligatoria: los administradores verán una ventana emergente y no podrán seguir usando el sistema hasta instalarla.</small>
+            </div>
+            <button type="button" class="btn btn-gold" onclick="publicarExeActualizacion()"><i class="ri-upload-2-line"></i> Cargar .EXE y notificar</button>
+          </div>
+        </div>
+
+        <div class="card" style="max-width:820px;margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-links-line" style="color:var(--accent)"></i> Origen de las actualizaciones</h3>
+          </div>
+          <div class="form-body">
+            <div class="form-group">
+              <label>Dirección del archivo latest.json o carpeta compartida</label>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input class="form-input" id="updFeed" placeholder="https://tusitio.com/licorpos/latest.json">
+                <button type="button" class="btn btn-ghost" onclick="elegirCarpetaActualizaciones()"><i class="ri-folder-open-line"></i> Elegir carpeta</button>
+                <button type="button" class="btn btn-ghost" onclick="abrirCarpetaActualizaciones()"><i class="ri-folder-line"></i> Abrir</button>
+              </div>
+              <small class="form-hint">Puede ser una página web (https), una carpeta de Google Drive sincronizada en este PC o una carpeta compartida de la red.</small>
+            </div>
+            <div class="form-footer">
+              <button class="btn btn-gold" onclick="guardarOrigenActualizaciones()"><i class="ri-save-2-line"></i> Guardar origen</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="max-width:820px;margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-shield-check-line" style="color:var(--success)"></i> Cómo se protege tu información</h3>
+          </div>
+          <div class="form-body">
+            <div class="notice" style="margin-bottom:10px">
+              <i class="ri-lock-2-line"></i>
+              <span>El instalador se verifica con su firma <b>SHA-256</b> antes de ejecutarse; si el archivo está incompleto o fue alterado, la actualización se cancela.</span>
+            </div>
+            <div class="notice">
+              <i class="ri-history-line"></i>
+              <span>Antes de instalar se hace un <b>respaldo completo</b> (Google Drive o carpeta local) y una copia de la base de datos en <b>update_safety</b>. La instalación es silenciosa y la aplicación se abre sola al terminar.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= IVA ================= -->
+      <div class="view" id="view-iva">
+        <div class="card" style="max-width:820px">
+          <div class="card-header">
+            <h3><i class="ri-percent-line" style="color:var(--accent)"></i> Tasas de IVA</h3>
+            <span class="card-sub">Se asignan a las categorías de cada negocio</span>
+          </div>
+          <div class="form-body">
+            <input type="hidden" id="ivaId">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nombre de la tasa *</label>
+                <input class="form-input" id="ivaNombre" maxlength="60" placeholder="Ej: IVA 16%">
+              </div>
+              <div class="form-group">
+                <label>Porcentaje *</label>
+                <input type="number" class="form-input" id="ivaPorcentaje" min="0" max="100" step="0.01" placeholder="16">
+              </div>
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+                <input type="checkbox" id="ivaActivo" checked style="width:16px;height:16px;accent-color:#f59e0b">
+                Tasa activa (disponible para asignar)
+              </label>
+            </div>
+            <div class="form-footer">
+              <button class="btn btn-ghost" onclick="nuevaIvaRoot()"><i class="ri-add-line"></i> Nueva</button>
+              <button class="btn btn-gold" onclick="guardarIvaRoot()"><i class="ri-save-line"></i> Guardar tasa</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="max-width:820px;margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-list-check-2" style="color:var(--accent)"></i> Tasas registradas</h3>
+            <button class="btn btn-ghost" onclick="cargarIvaRoot()"><i class="ri-refresh-line"></i> Actualizar</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Nombre</th><th>Porcentaje</th><th>Estado</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaIva"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= CONFIG ================= -->
+      <div class="view" id="view-config">
+        <div class="card" style="max-width:760px">
+          <div class="card-header">
+            <h3><i class="ri-settings-3-line" style="color:var(--accent)"></i> Configuración General</h3>
+          </div>
+          <div class="form-body">
+            <div class="form-group">
+              <label>WhatsApp Global (para avisos generales)</label>
+              <input class="form-input" id="cfgWhatsapp" placeholder="Ej: 573001234567">
+              <small class="form-hint">Número sin + ni espacios</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="max-width:760px;margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-cloud-line" style="color:var(--success)"></i> Copias de Seguridad · Google Drive</h3>
+            <span class="card-sub" id="backupCountText">0 respaldos</span>
+          </div>
+          <div class="form-body">
+            <div class="notice" style="margin-bottom:18px">
+              <i class="ri-folder-shield-2-line"></i>
+              <span>Cada negocio tiene su propia carpeta con todos sus datos. Todo se guarda en una sola cuenta de Google Drive. Sin internet la app sigue funcionando y los respaldos se suben al reconectar.</span>
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+                <input type="checkbox" id="cfgBackupEnabled" style="width:16px;height:16px;accent-color:#f59e0b">
+                Activar respaldos automáticos
+              </label>
+            </div>
+            <div class="form-group">
+              <label>Carpeta base de respaldos</label>
+              <div style="display:flex;gap:8px;align-items:center">
+                <input class="form-input" id="cfgBackupFolder" readonly placeholder="Detección automática de Google Drive">
+                <button type="button" class="btn btn-ghost" onclick="elegirCarpetaBackup()"><i class="ri-folder-open-line"></i> Elegir</button>
+                <button type="button" class="btn btn-ghost" onclick="usarDeteccionAutomaticaBackup()" title="Detectar Google Drive automáticamente"><i class="ri-refresh-line"></i></button>
+              </div>
+              <small class="form-hint" id="backupFolderHint">Detectando Google Drive...</small>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Frecuencia (minutos)</label><input type="number" min="5" class="form-input" id="cfgBackupInterval" value="60"></div>
+              <div class="form-group"><label>Respaldos a conservar por negocio</label><input type="number" min="1" class="form-input" id="cfgBackupKeep" value="30"></div>
+            </div>
+            <div class="form-group">
+              <label>Cifrado de respaldos con contraseña</label>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <input type="password" class="form-input" id="cfgBackupPassword" placeholder="Nueva contraseña (mín. 6 caracteres)" autocomplete="new-password" style="flex:1;min-width:220px">
+                <button type="button" class="btn btn-ghost" onclick="aplicarPasswordBackup()"><i class="ri-lock-password-line"></i> Aplicar</button>
+                <button type="button" class="btn btn-ghost" onclick="quitarPasswordBackup()"><i class="ri-lock-unlock-line"></i> Quitar</button>
+              </div>
+              <small class="form-hint" id="backupPasswordHint">Cargando...</small>
+            </div>
+            <div class="notice"><i class="ri-information-line"></i><span id="backupStatusText">Cargando estado de los respaldos...</span></div>
+            <div class="form-footer">
+              <button class="btn btn-success" onclick="respaldarAhora()"><i class="ri-upload-cloud-line"></i> Respaldar ahora</button>
+              <button class="btn btn-ghost" onclick="abrirCarpetaBackup()"><i class="ri-folder-line"></i> Abrir carpeta</button>
+              <button class="btn btn-ghost" onclick="restaurarRespaldo()"><i class="ri-history-line"></i> Restaurar respaldo</button>
+              <button class="btn btn-gold" onclick="guardarConfig()"><i class="ri-save-2-line"></i> Guardar Configuración</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="max-width:760px;margin-top:22px">
+          <div class="card-header">
+            <h3><i class="ri-database-2-line" style="color:var(--accent)"></i> Base de Datos en la Nube · Firebase</h3>
+            <span class="card-sub" id="fbCountText">—</span>
+          </div>
+          <div class="form-body">
+            <div class="notice" style="margin-bottom:18px">
+              <i class="ri-cloud-line"></i>
+              <span>Todos los negocios, licencias, productos y ventas se copian a tu base de datos en Firebase automáticamente. La app sigue funcionando sin internet y sincroniza al reconectar.</span>
+            </div>
+            <div class="notice"><i class="ri-information-line"></i><span id="fbStatusText">Cargando estado de la nube...</span></div>
+            <div class="form-row">
+              <div class="form-group"><label>Correo de sincronización</label><input type="email" class="form-input" id="cfgFbSyncEmail" placeholder="usuario@dominio.com" autocomplete="off"></div>
+              <div class="form-group"><label>Contraseña de sincronización</label><input type="password" class="form-input" id="cfgFbSyncPassword" placeholder="Nueva contraseña (mín. 8 caracteres)" autocomplete="new-password"></div>
+            </div>
+            <div class="form-footer">
+              <button type="button" class="btn btn-gold" onclick="guardarCredencialesFirebase()"><i class="ri-shield-keyhole-line"></i> Guardar credenciales cifradas</button>
+            </div>
+            <small class="form-hint">Estas credenciales se guardan cifradas en este equipo y no se incluyen en el instalador ni se envían a Firebase.</small>
+            <small class="form-hint">La sincronización se realiza al iniciar sesión y después de cada cambio. Sin internet, los cambios quedan guardados localmente y se envían al reconectar.</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL ACTIVAR -->
+  <div class="modal" id="modalActivar">
+    <div class="modal-content" style="width:460px">
+      <div class="modal-header">
+        <h3><i class="ri-refresh-line" style="color:var(--success)"></i> Renovar / Activar Licencia</h3>
+        <button class="modal-close" onclick="cerrarModal('modalActivar')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="actId">
+        <div class="form-group"><label>Negocio</label><input class="form-input" id="actNegocio" disabled></div>
+        <div class="form-group"><label>Membresía</label><input class="form-input" id="actMembresia" disabled></div>
+        <div class="form-group"><label>Meses a adquirir *</label><input type="number" class="form-input" id="actMeses" value="1" min="1" oninput="sincronizarMesesADias('act')"></div>
+        <input type="hidden" id="actDias" value="30">
+        <div class="form-group"><label>Total a pagar</label><input class="form-input" id="actPrecioEstimado" disabled value="$0.00"></div>
+        <div class="form-group"><label>Nueva clave de activación</label><input class="form-input" id="actClave" readonly placeholder="Se genera al renovar" style="letter-spacing:2px;font-weight:600"><small class="form-hint">Entrégala al administrador del negocio. La clave anterior dejará de servir.</small></div>
+        <div class="notice"><i class="ri-information-line"></i><span>Al activar se actualizará la fecha de vencimiento desde hoy y se registrará el ingreso de la membresía.</span></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalActivar')">Cancelar</button>
+        <button class="btn btn-success" id="btnConfirmarActivar" onclick="confirmarActivar()"><i class="ri-check-line"></i> Activar Licencia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONTRASEÑA DE RESPALDO -->
+  <div class="modal" id="modalRespaldoPassword">
+    <div class="modal-content" style="width:440px">
+      <div class="modal-header">
+        <h3><i class="ri-lock-password-line" style="color:var(--accent)"></i> Respaldo protegido</h3>
+        <button class="modal-close" onclick="cancelarPasswordRespaldo()"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="notice" style="margin-bottom:14px"><i class="ri-information-line"></i><span id="modalRespaldoPasswordMsg">Este respaldo está cifrado. Ingresa la contraseña para continuar.</span></div>
+        <div class="form-group"><label>Contraseña del respaldo</label><input type="password" class="form-input" id="inputPasswordRespaldo" placeholder="Contraseña" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmarPasswordRespaldo();}"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cancelarPasswordRespaldo()">Cancelar</button>
+        <button class="btn btn-success" onclick="confirmarPasswordRespaldo()"><i class="ri-check-line"></i> Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ELIMINAR NEGOCIO -->
+  <div class="modal" id="modalEliminarNegocio">
+    <div class="modal-content" style="width:440px">
+      <div class="modal-header">
+        <h3><i class="ri-delete-bin-line" style="color:var(--danger)"></i> Eliminar negocio</h3>
+        <button class="modal-close" onclick="cancelarEliminacionNegocio()"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="notice" style="margin-bottom:14px"><i class="ri-alert-line"></i><span>Se borrarán permanentemente sus usuarios, productos, ventas, cajas y copias en la nube. Escribe el código <strong id="elCodigoEsperado"></strong> para confirmar.</span></div>
+        <div class="form-group"><label>Código del negocio</label><input type="text" class="form-input" id="elCodigoInput" placeholder="Código del negocio" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmarCodigoEliminacion();}"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cancelarEliminacionNegocio()">Cancelar</button>
+        <button class="btn btn-danger" onclick="confirmarCodigoEliminacion()"><i class="ri-delete-bin-line"></i> Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VER NEGOCIO -->
+  <div class="modal" id="modalVerNegocio">
+    <div class="modal-content" style="width:720px">
+      <div class="modal-header">
+        <h3><i class="ri-eye-line" style="color:var(--accent)"></i> Detalle del Negocio</h3>
+        <button class="modal-close" onclick="cerrarModal('modalVerNegocio')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid" id="detalleNegocio"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalVerNegocio')">Cerrar</button>
+        <button class="btn btn-ghost" onclick="generarCodigoLicenciaVisto()"><i class="ri-key-2-line"></i> Nuevo código</button>
+        <button class="btn btn-gold" onclick="editarDesdeVer()"><i class="ri-edit-line"></i> Editar datos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR NEGOCIO -->
+  <div class="modal" id="modalEditarNegocio">
+    <div class="modal-content" style="width:760px">
+      <div class="modal-header">
+        <h3><i class="ri-edit-line" style="color:var(--accent)"></i> Modificar Negocio</h3>
+        <button class="modal-close" onclick="cerrarModal('modalEditarNegocio')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="eId">
+        <div class="form-row">
+          <div class="form-group"><label>Código</label><input class="form-input" id="eCodigo"></div>
+          <div class="form-group"><label>Estado</label><select class="form-select" id="eEstado"><option value="ACTIVO">ACTIVO</option><option value="SUSPENDIDO">SUSPENDIDO</option></select><small class="form-hint">Si se suspende, todos los usuarios del negocio quedan bloqueados.</small></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Membresía</label><select class="form-select" id="eMembresia"></select><small class="form-hint">Al cambiarla se ajustan los módulos de sus usuarios.</small></div>
+          <div class="form-group"><label>Clave de activación</label><input class="form-input" id="eClaveActivacion" readonly style="letter-spacing:2px;font-weight:600" placeholder="Se genera al registrar o renovar"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Razón Social *</label><input class="form-input" id="eRazon"></div>
+          <div class="form-group"><label>Nombre Comercial *</label><input class="form-input" id="eComercial"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Propietario</label><input class="form-input" id="ePropietario"></div>
+          <div class="form-group"><label>Teléfono</label><input class="form-input" id="eTelefono"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Correo Electrónico</label><input type="email" class="form-input" id="eCorreo"></div>
+          <div class="form-group"><label>NIT del negocio (incluye dígito de verificación)</label><input class="form-input" id="eRfc" placeholder="Ej. 900123456-7"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Ciudad</label><input class="form-input" id="eCiudad"></div>
+          <div class="form-group"><label>WhatsApp de Contacto</label><input class="form-input" id="eWhatsapp"></div>
+        </div>
+        <div class="form-group"><label>Dirección</label><input class="form-input" id="eDireccion"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Días de Activación</label><input type="number" class="form-input" id="eDias"></div>
+          <div class="form-group"><label>Días de Mora</label><input type="number" class="form-input" id="eMora"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Fecha de Activación</label><input type="date" class="form-input" id="eFechaAct"></div>
+          <div class="form-group"><label>Fecha de Vencimiento</label><input type="date" class="form-input" id="eFechaVenc"></div>
+        </div>
+        <div class="form-group"><label>Observaciones</label><textarea class="form-input" id="eObservaciones" rows="3"></textarea></div>
+        <div class="form-group" style="border-top:1px solid var(--border);padding-top:18px;margin-top:6px;">
+          <label>Contraseña maestra de comprobantes</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input type="password" class="form-input" id="eClaveMaestra" placeholder="Sin configurar" style="flex:1;min-width:200px" autocomplete="off">
+            <button type="button" class="icon-btn" id="btnVerClaveMaestra" onclick="toggleClaveMaestraVisibilidad('eClaveMaestra', this)" title="Ver contraseña maestra" aria-label="Ver contraseña maestra"><i class="ri-eye-off-line"></i></button>
+            <button type="button" class="btn btn-ghost" onclick="guardarClaveMaestraNegocio()"><i class="ri-key-2-line"></i> Guardar clave</button>
+            <button type="button" class="btn btn-ghost" onclick="quitarClaveMaestraNegocio()" title="Quitar contraseña maestra"><i class="ri-lock-unlock-line"></i></button>
+          </div>
+          <small class="form-hint">Los cajeros la necesitan para modificar o eliminar comprobantes. El ROOT siempre puede hacerlo sin clave.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalEditarNegocio')">Cancelar</button>
+        <button class="btn btn-gold" onclick="guardarEdicionNegocio()"><i class="ri-save-2-line"></i> Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR USUARIO -->
+  <div class="modal" id="modalEditarUsuario">
+    <div class="modal-content" style="width:560px">
+      <div class="modal-header">
+        <h3><i class="ri-user-settings-line" style="color:var(--accent)"></i> Editar Acceso</h3>
+        <button class="modal-close" onclick="cerrarModal('modalEditarUsuario')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="euId">
+        <div class="form-group"><label>Negocio</label><input class="form-input" id="euNegocio" disabled></div>
+        <div class="form-group"><label>Sucursal asignada</label><select class="form-select" id="euSucursal"></select><small class="form-hint">ROOT puede mover al usuario entre sucursales del mismo negocio.</small></div>
+        <div class="form-group"><label>Nombre completo</label><input class="form-input" id="euNombre" placeholder="Nombre del usuario"></div>
+        <div class="form-group">
+          <label>Usuario de acceso *</label>
+          <input class="form-input" id="euUsername" autocomplete="off">
+          <small class="form-hint">Con este nombre iniciará sesión. Debe ser único.</small>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nueva contraseña</label>
+            <input type="password" class="form-input" id="euPassword" autocomplete="new-password" placeholder="Dejar vacío para conservarla">
+          </div>
+          <div class="form-group">
+            <label>Confirmar contraseña</label>
+            <input type="password" class="form-input" id="euPassword2" autocomplete="new-password" placeholder="Repetir contraseña">
+          </div>
+        </div>
+        <div class="form-group" id="euMaestraGroup">
+          <label>Nueva clave maestra del administrador</label>
+          <input type="password" class="form-input" id="euClaveMaestra" autocomplete="new-password" placeholder="Dejar vacío para conservarla">
+          <small class="form-hint">Solo se guarda si el rol es Administrador. ROOT puede consultarla desde la lista de usuarios.</small>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Rol</label>
+            <select class="form-select" id="euRol" onchange="actualizarModulosRolRoot()"><option value="cajero">Cajero</option><option value="admin">Administrador</option></select>
+          </div>
+          <div class="form-group">
+            <label>Estado</label>
+            <select class="form-select" id="euEstado"><option value="1">Activo</option><option value="0">Inactivo (sin acceso)</option></select>
+          </div>
+        </div>
+        <div class="form-group" id="euModulosGroup">
+          <label>Módulos permitidos</label>
+          <div class="module-grid" id="euModulos"></div>
+          <small class="form-hint" id="euModulosHint">Selecciona los módulos que el usuario podrá usar. Venta siempre habilita Caja.</small>
+        </div>
+        <div class="notice" id="euAdminNotice" style="display:none"><i class="ri-shield-star-line"></i><span>ROOT define los módulos del administrador. Usuarios, Configuración y Auditoría siguen siendo exclusivos del rol administrador.</span></div>
+        <div class="notice"><i class="ri-information-line"></i><span>La contraseña actual se muestra en la lista de usuarios. Escribe una nueva solo si deseas cambiarla; mínimo 4 caracteres.</span></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalEditarUsuario')">Cancelar</button>
+        <button class="btn btn-gold" onclick="guardarCredencialesUsuario()"><i class="ri-save-2-line"></i> Guardar acceso</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPROBANTE (ROOT) -->
+  <div class="modal" id="modalFacturaRoot">
+    <div class="modal-content" style="width:780px">
+      <div class="modal-header">
+        <h3><i class="ri-bill-line" style="color:var(--accent)"></i> <span id="rfTitulo">Comprobante</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalFacturaRoot')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div id="rfVista"></div>
+        <div id="rfEdicion" style="display:none">
+          <div class="form-row">
+            <div class="form-group"><label>Cliente</label><input type="text" class="form-input" id="rfCliente" maxlength="80"></div>
+            <div class="form-group"><label>Tipo / Mesa</label><input type="text" class="form-input" id="rfTipo" disabled></div>
+          </div>
+          <div class="table-container" style="border:1px solid var(--border);border-radius:12px;overflow:hidden">
+            <table class="table" style="font-size:13px">
+              <thead><tr><th>Producto</th><th style="text-align:center">Cantidad</th><th style="text-align:right">Precio</th><th style="text-align:right">Importe</th><th></th></tr></thead>
+              <tbody id="rfItems"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:flex-end">
+            <div class="form-group" style="flex:1;min-width:220px;margin-bottom:0"><label>Agregar producto</label><select class="form-select" id="rfAddProducto"></select></div>
+            <div class="form-group" style="width:110px;margin-bottom:0"><label>Cantidad</label><input type="number" min="1" class="form-input" id="rfAddCantidad" value="1"></div>
+            <button class="btn btn-gold" onclick="agregarProductoFacturaRoot()"><i class="ri-add-line"></i> Agregar</button>
+          </div>
+          <div class="notice" style="margin-top:14px"><i class="ri-information-line"></i><span>Al guardar se devuelven al inventario los productos retirados y se descuentan los agregados. Los precios se conservan como en el comprobante original.</span></div>
+          <div id="rfTotales" style="margin-top:14px;background:rgba(0,0,0,0.22);border:1px solid var(--border);border-radius:12px;padding:16px 18px"></div>
+        </div>
+      </div>
+      <div class="modal-footer" id="rfFooterVista" style="display:flex">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalFacturaRoot')">Cerrar</button>
+        <button class="btn btn-ghost" onclick="imprimirFacturaRoot()"><i class="ri-printer-line"></i> Imprimir</button>
+        <button class="btn btn-ghost" onclick="pdfFacturaRoot()"><i class="ri-file-pdf-line"></i> Guardar PDF</button>
+        <button class="btn btn-gold" onclick="editarFacturaRoot()"><i class="ri-edit-line"></i> Editar comprobante</button>
+        <button class="btn" style="background:linear-gradient(135deg,#f87171,#dc2626);color:#fff" onclick="eliminarFacturaRoot()"><i class="ri-delete-bin-line"></i> Eliminar</button>
+      </div>
+      <div class="modal-footer" id="rfFooterEdicion" style="display:none">
+        <button class="btn btn-ghost" onclick="cancelarEdicionFacturaRoot()">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarFacturaRoot()"><i class="ri-save-2-line"></i> Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURACIÓN INICIAL -->
+  <div class="modal" id="modalOnboarding" style="z-index:3000">
+    <div class="modal-content" style="width:780px;max-height:92vh;overflow:auto">
+      <div class="modal-header">
+        <h3><i class="ri-settings-3-line" style="color:var(--gold)"></i> Configuración inicial de LicorPOS</h3>
+      </div>
+      <div class="modal-body">
+        <div class="notice"><i class="ri-information-line"></i><span id="obPasoTexto">Paso 1 de 4 · Seguridad ROOT</span></div>
+
+        <div id="obPaso1" style="display:block">
+          <div class="form-group"><label>Usuario ROOT</label><input class="form-input" value="root" disabled></div>
+          <div class="form-group"><label>Contraseña ROOT actual</label><input type="password" class="form-input" id="obRootActual" placeholder="Por defecto: root123" autocomplete="off"></div>
+          <div class="form-group"><label>Nueva contraseña ROOT (mínimo 8 caracteres)</label><input type="password" class="form-input" id="obRootNueva" autocomplete="new-password"></div>
+          <div class="form-group"><label>Confirmar nueva contraseña</label><input type="password" class="form-input" id="obRootNueva2" autocomplete="new-password"></div>
+          <div class="notice"><i class="ri-shield-check-line"></i><span>Cambia la contraseña de fábrica antes de usar el sistema en producción.</span></div>
+        </div>
+
+        <div id="obPaso2" style="display:none">
+          <div class="form-group"><label>Razón social *</label><input class="form-input" id="obRazon"></div>
+          <div class="form-group"><label>Nombre comercial *</label><input class="form-input" id="obComercial"></div>
+          <div class="form-group"><label>NIT / RFC</label><input class="form-input" id="obRfc"></div>
+          <div class="form-group"><label>Propietario</label><input class="form-input" id="obPropietario"></div>
+          <div class="form-group"><label>Teléfono</label><input class="form-input" id="obTelefono"></div>
+          <div class="form-group"><label>WhatsApp</label><input class="form-input" id="obWhatsapp" placeholder="+57..."></div>
+          <div class="form-group"><label>Dirección</label><input class="form-input" id="obDireccion"></div>
+          <div class="form-group"><label>Ciudad</label><input class="form-input" id="obCiudad"></div>
+          <div class="form-group"><label>Correo</label><input class="form-input" id="obCorreo"></div>
+          <div class="form-group"><label>Días de activación</label><input type="number" class="form-input" id="obDias" value="30"></div>
+          <div class="form-group"><label>Días de mora</label><input type="number" class="form-input" id="obMora" value="5"></div>
+          <div class="form-group"><label>Fecha de activación</label><input type="date" class="form-input" id="obFechaAct"></div>
+        </div>
+
+        <div id="obPaso3" style="display:none">
+          <div class="notice"><i class="ri-key-2-line"></i><span>Código de licencia generado: <strong id="obCodigoGenerado" style="letter-spacing:3px;font-size:16px">-</strong><br>Entrega este código al administrador. Se solicitará al iniciar sesión con internet.</span></div>
+          <div class="form-group"><label>Usuario administrador *</label><input class="form-input" id="obAdminUser" placeholder="admin"></div>
+          <div class="form-group"><label>Nombre del administrador</label><input class="form-input" id="obAdminNombre"></div>
+          <div class="form-group"><label>Contraseña del administrador *</label><input type="password" class="form-input" id="obAdminPass" autocomplete="new-password"></div>
+          <div class="form-group"><label>Contraseña maestra del administrador *</label><input type="password" class="form-input" id="obMaestra" autocomplete="new-password"><small class="form-hint">La registrará ROOT para este administrador. Mínimo 4 caracteres.</small></div>
+          <div class="notice"><i class="ri-information-line"></i><span>La contraseña maestra permite editar/anular comprobantes y manejar caja.</span></div>
+        </div>
+
+        <div id="obPaso4" style="display:none">
+          <div class="form-group"><label>Carpeta de respaldos (opcional)</label><input class="form-input" id="obBackupFolder" placeholder="Se detectará Google Drive o carpeta local automáticamente"></div>
+          <div class="form-group"><label>Contraseña de cifrado de respaldos (opcional)</label><input type="password" class="form-input" id="obBackupPass" autocomplete="new-password"></div>
+          <div class="form-group"><label>Origen de actualizaciones (opcional)</label><input class="form-input" id="obUpdateFeed" placeholder="Ruta compartida a latest.json o URL HTTPS"></div>
+          <div class="form-group"><label>Correo de sincronización Firebase (opcional)</label><input type="email" class="form-input" id="obFbSyncEmail" autocomplete="off"></div>
+          <div class="form-group"><label>Contraseña de sincronización Firebase (opcional)</label><input type="password" class="form-input" id="obFbSyncPassword" autocomplete="new-password"></div>
+          <div class="notice"><i class="ri-information-line"></i><span>Al finalizar se suspenderán los negocios de demostración y quedará registrado el código de licencia entregado al administrador.</span></div>
+        </div>
+
+        <div id="obError" style="color:#f87171;text-align:center;margin-top:14px;font-size:13px;min-height:18px"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="obBtnAtras" onclick="onboardingAtras()" style="display:none">Atrás</button>
+        <button class="btn btn-gold" id="obBtnSiguiente" onclick="onboardingSiguiente()"><i class="ri-save-line"></i> Guardar y continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalUpdateRequiredRoot">
+    <div class="modal-content" style="width:520px;border-color:rgba(245,158,11,.4)">
+      <div class="modal-header"><h3><i class="ri-error-warning-line" style="color:var(--warn)"></i> Actualización obligatoria</h3></div>
+      <div class="modal-body">
+        <p style="color:var(--text2);font-size:13px;line-height:1.6;margin-bottom:16px">Hay una versión nueva disponible. Instálala para continuar usando LicorPOS.</p>
+        <div id="updReqDetalleRoot" style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);border-radius:10px;padding:10px 13px;color:var(--warn);font-size:13px">Versión —</div>
+        <p id="updReqNotasRoot" style="color:var(--text2);font-size:13px;line-height:1.6;margin:14px 0 0"></p>
+        <div id="updReqProgressWrapRoot" style="display:none;margin-top:16px">
+          <div style="height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden"><div id="updReqProgressBarRoot" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div>
+          <div id="updReqProgressTextRoot" style="font-size:12px;color:var(--text3);margin-top:8px"></div>
+        </div>
+        <div id="updReqErrorRoot" style="display:none;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);border-radius:10px;padding:11px 13px;color:var(--danger);font-size:12px;margin-top:14px"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-gold" id="updReqBtnRoot" onclick="actualizarAhoraDesdeAvisoRoot()"><i class="ri-download-line"></i> Actualizar ahora</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL MEMBRESÍA -->
+  <div class="modal" id="modalSucursalRoot">
+    <div class="modal-content" style="width: 560px;">
+      <div class="modal-header">
+        <h3><i class="ri-store-3-line" style="color:var(--accent)"></i> Detalle de <span id="dsNombre">sucursal</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalSucursalRoot')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body" id="dsContenido"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalSucursalRoot')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalMembresia">
+    <div class="modal-content" style="width:720px">
+      <div class="modal-header">
+        <h3><i class="ri-vip-crown-line" style="color:var(--accent)"></i> <span id="mTitulo">Nueva membresía</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalMembresia')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mId">
+        <div class="form-row">
+          <div class="form-group"><label>Nombre *</label><input class="form-input" id="mNombre" placeholder="Ej. Estándar"></div>
+          <div class="form-group"><label>Precio *</label><input type="number" class="form-input" id="mPrecio" value="0" min="0" step="1" placeholder="0"></div>
+        </div>
+        <div class="form-group"><label>Descripción</label><input class="form-input" id="mDescripcion" placeholder="Beneficios principales del plan"></div>
+        <div class="form-group"><label>Sucursales adicionales permitidas</label><input type="number" class="form-input" id="mMaxSucursales" value="0" min="0" step="1" placeholder="0"><small class="form-hint">Solo aplica si la membresía incluye sucursales. Ej. 2 = sucursal principal + 2 adicionales.</small></div>
+        <div class="form-group">
+          <label>Módulos permitidos *</label>
+          <div class="module-grid" id="mModulos"></div>
+          <small class="form-hint">Venta siempre habilita Caja.</small>
+        </div>
+        <label class="switch-row"><input type="checkbox" id="mActiva" checked> <i class="ri-checkbox-circle-line"></i><span>Disponible para nuevos negocios</span></label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalMembresia')">Cancelar</button>
+        <button class="btn btn-gold" onclick="guardarMembresiaRoot()"><i class="ri-save-2-line"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INGRESO -->
+  <div class="modal" id="modalIngreso">
+    <div class="modal-content" style="width:520px">
+      <div class="modal-header">
+        <h3><i class="ri-money-dollar-circle-line" style="color:var(--success)"></i> Registrar ingreso</h3>
+        <button class="modal-close" onclick="cerrarModal('modalIngreso')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group"><label>Negocio (opcional)</label><select class="form-select" id="iNegocio"><option value="">Ingreso general</option></select></div>
+        <div class="form-group"><label>Concepto *</label><input class="form-input" id="iConcepto" placeholder="Ej. Pago de membresía"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Monto *</label><input type="number" class="form-input" id="iMonto" min="1" step="1" placeholder="0"></div>
+          <div class="form-group"><label>Fecha *</label><input type="date" class="form-input" id="iFecha"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Método de pago</label><select class="form-select" id="iMetodo"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div>
+          <div class="form-group"><label>Referencia</label><input class="form-input" id="iReferencia" placeholder="Comprobante, transaction id..."></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalIngreso')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarIngresoRoot()"><i class="ri-check-line"></i> Guardar ingreso</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPROBANTE ROOT -->
+  <div class="modal" id="modalComprobanteRoot">
+    <div class="modal-content" style="width:560px">
+      <div class="modal-header">
+        <h3><i class="ri-bill-line" style="color:var(--accent)"></i> Comprobante <span id="crNumero">#-</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalComprobanteRoot')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body"><div class="detail-grid" id="crDetalle"></div></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalComprobanteRoot')">Cerrar</button>
+        <button class="btn btn-ghost" onclick="comprobanteAccionRoot('correo')"><i class="ri-mail-line"></i> Enviar correo</button>
+        <button class="btn btn-ghost" onclick="comprobanteAccionRoot('whatsapp')"><i class="ri-whatsapp-line"></i> Enviar WhatsApp</button>
+        <button class="btn btn-ghost" onclick="comprobanteAccionRoot('pdf')"><i class="ri-file-pdf-line"></i> PDF</button>
+        <button class="btn btn-gold" onclick="comprobanteAccionRoot('imprimir')"><i class="ri-printer-line"></i> Imprimir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL NOTIFICACIONES (LIQUID GLASS) -->
+  <div class="notif-popover" id="panelNotificaciones" role="dialog" aria-label="Notificaciones">
+    <div class="notif-head">
+      <h3><i class="ri-notification-3-line"></i> Notificaciones</h3>
+      <div class="notif-head-actions">
+        <button class="notif-mini-btn" onclick="cargarNotificaciones()" title="Actualizar notificaciones"><i class="ri-refresh-line"></i></button>
+        <button class="notif-mini-btn" onclick="cerrarNotificaciones()" title="Cerrar"><i class="ri-close-line"></i></button>
+      </div>
+    </div>
+    <div class="notif-list" id="listaNotificaciones"></div>
+    <div class="notif-foot">
+      <button class="notif-action" onclick="limpiarNotificacionesRoot()"><i class="ri-delete-bin-line"></i> Limpiar leídas</button>
+      <button class="notif-action primary" onclick="leerTodasNotificacionesRoot()"><i class="ri-check-double-line"></i> Marcar todas</button>
+    </div>
+  </div>
+
+  <script src="root.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+# Dependencias
+node_modules/
+
+# Salidas de compilación / instaladores
+dist/
+out/
+
+# Registros y temporales
+*.log
+npm-debug.log*
+*.tmp
+*.temp
+
+# Bases de datos locales y respaldos
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+backups/
+
+# Secretos (nunca versionar llaves privadas ni credenciales locales)
+firebase-config.json
+*.pem
+*.key
+*.pfx
+*.p12
+.env
+.env.*
+credenciales.local.js
+
+# La clave PÚBLICA de actualizaciones sí se versiona
+!update-public-key.pem
+
+# Reportes locales con datos de clientes
+reporte_*.txt
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store

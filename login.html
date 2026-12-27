@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LicorPOS - Acceso</title>
+  <link href="assets/vendor/inter/inter.css" rel="stylesheet">
+  <link href="assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <script src="theme.js"></script>
+  <script src="avisos.js"></script>
+  <style>
+    :root{
+      --bg1:#1a1d3a;--bg2:#0b1026;--bg3:#050814;
+      --card:rgba(30,31,58,.6);--input:rgba(15,16,38,.7);
+      --border:rgba(255,255,255,.08);--input-border:rgba(255,255,255,.1);
+      --text:#ffffff;--text2:#9ca3af;--text3:#6b7280;--label:#e5e7eb;
+      --shadow:rgba(0,0,0,.6);
+    }
+    [data-theme="light"]{
+      --bg1:#e0e7ff;--bg2:#f8fafc;--bg3:#eef2ff;
+      --card:rgba(255,255,255,.92);--input:#f1f5f9;
+      --border:rgba(15,23,42,.10);--input-border:rgba(15,23,42,.12);
+      --text:#0f172a;--text2:#475569;--text3:#64748b;--label:#334155;
+      --shadow:rgba(15,23,42,.12);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+    body{background:radial-gradient(ellipse at top,var(--bg1) 0%,var(--bg2) 60%,var(--bg3) 100%);height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--text)}
+    .system-loading-bar{position:fixed;z-index:10000;top:0;left:0;width:34%;height:3px;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,#6366f1,#60a5fa)}
+    .system-loading-bar.active{opacity:1;animation:systemLoadingTravel 1.1s ease-in-out infinite}
+    @keyframes systemLoadingTravel{from{transform:translateX(-110%)}to{transform:translateX(310%)}}
+    .container{position:relative;z-index:1;width:460px}
+    .header{text-align:center;margin-bottom:36px}
+    .logo{width:76px;height:76px;background:linear-gradient(135deg,#6366f1 0%,#4f46e5 100%);border-radius:18px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 25px 70px rgba(99,102,241,.5)}
+    .header h1{color:var(--text);font-size:30px;font-weight:700;letter-spacing:-.5px}
+    .header p{color:var(--text2);margin-top:6px;font-size:14px}
+    .card{background:var(--card);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:20px;padding:38px;box-shadow:0 40px 80px var(--shadow)}
+    .form-group{margin-bottom:20px}
+    label{display:block;color:var(--label);font-size:13px;font-weight:500;margin-bottom:9px}
+    input{width:100%;background:var(--input);border:1px solid var(--input-border);border-radius:12px;padding:12px 16px;color:var(--text);font-size:14px;outline:none;transition:.2s}
+    input::placeholder{color:var(--text3)}
+    input:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+    #password::-ms-reveal,
+    #password::-ms-clear{display:none}
+    #password::-webkit-credentials-auto-fill-button,
+    #password::-webkit-contacts-auto-fill-button{visibility:hidden;display:none!important;pointer-events:none}
+    .btn{width:100%;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;border:none;border-radius:12px;padding:13px;font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;box-shadow:0 12px 40px rgba(99,102,241,.3);transition:.2s}
+    .btn:hover{transform:translateY(-2px)}
+    .error{color:#f87171;text-align:center;margin-top:14px;font-size:13px;min-height:18px}
+    .footer{text-align:center;margin-top:20px;color:var(--text3);font-size:12px}
+    .panel{display:none}
+    .panel.active{display:block}
+    .theme-toggle{position:fixed;top:20px;right:20px;z-index:1000;width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(20px);transition:.2s}
+    .theme-toggle:hover{transform:translateY(-2px);border-color:#6366f1}
+    .modal-card{position:relative;background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);border:1px solid rgba(248,113,113,.4);border-radius:20px;width:460px;padding:40px;text-align:center;box-shadow:0 50px 100px rgba(248,113,113,.3)}
+    .modal-x{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--input);color:var(--text2);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:.2s}
+    .modal-x:hover{color:var(--text);border-color:#818cf8}
+    .modal-icon{width:80px;height:80px;background:rgba(248,113,113,.15);border-radius:50%;margin:0 auto 24px;display:flex;align-items:center;justify-content:center;font-size:40px;color:#f87171}
+    .modal-title{color:var(--text);font-size:26px;margin-bottom:10px}
+    .modal-text{color:var(--text2);margin-bottom:24px;line-height:1.6}
+    .modal-info{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:24px;text-align:left}
+    .modal-row{display:flex;justify-content:space-between;margin-bottom:8px}
+    .modal-row:last-child{margin-bottom:0}
+    .modal-label{color:var(--text2)}
+    .modal-value{color:var(--text);font-weight:600}
+    .modal-danger{color:#f87171;font-weight:600}
+    .modal-note{color:var(--text3);margin-top:16px;font-size:12px}
+    .modal-buttons{display:flex;flex-direction:column;gap:10px}
+    .modal-btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;border-radius:12px;font-weight:600;text-decoration:none;font-size:14px;transition:.2s}
+    .modal-btn:hover{transform:translateY(-2px)}
+    .modal-btn.wa{background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;box-shadow:0 15px 40px rgba(37,211,102,.3)}
+    .modal-btn.mail{background:var(--input);border:1px solid var(--border);color:var(--text)}
+    .modal-btn.close{width:100%;margin-top:12px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer}
+    .codigo-input{letter-spacing:6px;text-align:center;font-size:18px;font-weight:700}
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Cambiar tema"><i class="ri-sun-line" id="themeIcon"></i></button>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo">🍾</div>
+      <h1>LicorPOS</h1>
+      <p>Sistema de Ventas y Control de Licenciamiento</p>
+    </div>
+    <div class="card">
+      <div class="panel active" id="panel-login">
+        <form id="formLogin" autocomplete="off">
+          <div class="form-group">
+            <label>Usuario</label>
+            <input type="text" id="usuario" name="licorpos_usuario" placeholder="Ingrese su usuario" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus required>
+          </div>
+          <div class="form-group">
+            <label>Contraseña</label>
+            <input type="password" id="password" name="licorpos_password" placeholder="Ingrese su contraseña" autocomplete="new-password" autocapitalize="none" spellcheck="false" required>
+          </div>
+          <button class="btn">INICIAR SESIÓN</button>
+          <div class="error" id="errLogin"></div>
+        </form>
+      </div>
+    </div>
+    <div class="footer">LicorPOS · Control de Licencias</div>
+  </div>
+
+  <div id="modalBloqueo" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);align-items:center;justify-content:center;z-index:999">
+    <div class="modal-card">
+      <div class="modal-icon"><i class="ri-lock-2-line" id="bIcono"></i></div>
+      <h2 class="modal-title" id="bTitulo">LICENCIA VENCIDA</h2>
+      <p class="modal-text" id="bTexto">El acceso a este negocio ha sido bloqueado por vencimiento de licencia.</p>
+      <div class="modal-info">
+        <div class="modal-row"><span class="modal-label">Negocio</span><span class="modal-value" id="bNegocio"></span></div>
+        <div class="modal-row" id="bFilaVenc"><span class="modal-label">Vencimiento</span><span class="modal-danger" id="bVenc"></span></div>
+        <div class="modal-row"><span class="modal-label">Soporte</span><span class="modal-value">Pacific Code</span></div>
+        <div class="modal-row"><span class="modal-label">WhatsApp</span><span class="modal-value">322 670 4428</span></div>
+        <div class="modal-row"><span class="modal-label">Correo</span><span class="modal-value" style="font-size:13px">pacificcodee@gmail.com</span></div>
+      </div>
+      <div class="modal-buttons">
+        <a id="waLink" class="modal-btn wa" target="_blank"> <i class="ri-whatsapp-line" style="font-size:20px"></i> CONTACTAR POR WHATSAPP</a>
+        <a id="mailLink" class="modal-btn mail"> <i class="ri-mail-line" style="font-size:20px"></i> ENVIAR CORREO</a>
+      </div>
+      <p class="modal-note" id="bNota">Comunícate con Pacific Code para renovar la licencia de tu negocio.</p>
+      <button type="button" class="modal-btn close" onclick="cerrarBloqueo()"><i class="ri-close-line"></i> Cerrar ventana</button>
+    </div>
+  </div>
+
+  <div id="modalCodigoLicencia" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(10px);align-items:center;justify-content:center;z-index:1000">
+    <div class="modal-card" style="border-color:rgba(99,102,241,.45);box-shadow:0 50px 100px rgba(99,102,241,.25)">
+      <button type="button" class="modal-x" onclick="cerrarCodigoLicencia()" title="Cerrar ventana" aria-label="Cerrar ventana"><i class="ri-close-line"></i></button>
+      <div class="modal-icon" style="background:rgba(99,102,241,.15);color:#818cf8"><i class="ri-key-2-line" id="cIcono"></i></div>
+      <h2 class="modal-title" id="cTitulo">CÓDIGO DE LICENCIA</h2>
+      <p class="modal-text" id="cTexto">Ingresa el código de 20 dígitos que te entregó Pacific Code.</p>
+      <form id="formCodigoLicencia" autocomplete="off">
+        <input type="text" id="codigoLicenciaInput" class="codigo-input" inputmode="numeric" maxlength="20" placeholder="00000000000000000000" autocomplete="off" spellcheck="false" required>
+        <div class="error" id="errCodigoLicencia"></div>
+        <button class="btn" type="submit" id="btnConfirmarCodigo">ACTIVAR LICENCIA</button>
+      </form>
+      <p class="modal-note" id="cNota">La activación se guarda en este equipo y se sincroniza con la nube cuando haya conexión.</p>
+    </div>
+  </div>
+
+  <script src="login.js"></script>
+</body>
+</html>

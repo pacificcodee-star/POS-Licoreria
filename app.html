@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LicorPOS - Punto de Venta</title>
+  <link href="assets/vendor/inter/inter.css" rel="stylesheet">
+  <link href="assets/vendor/remixicon/remixicon.css" rel="stylesheet">
+  <script src="theme.js"></script>
+  <script src="avisos.js"></script>
+  <script>
+    try { if (!localStorage.getItem('licorpos_theme')) document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+  </script>
+  <style>
+    :root {
+      --bg-primary: #0f1026;
+      --bg-secondary: #151729;
+      --bg-tertiary: #1e1f3a;
+      --bg-card: #1e1f3a;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(99, 102, 241, 0.5);
+      --text-primary: #ffffff;
+      --text-secondary: #9ca3af;
+      --text-tertiary: #6b7280;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #f87171;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: var(--bg-primary); height: 100vh; display: flex; overflow: hidden; color: var(--text-primary); }
+    
+    .sidebar { width: 280px; background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+    .sidebar-header { padding: 32px 24px; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo { width: 44px; height: 44px; background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 10px 40px rgba(99, 102, 241, 0.3); }
+    .brand-text h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-text p { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+    
+    .nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+    .nav-section { padding: 20px 12px 10px; font-size: 11px; text-transform: uppercase; color: var(--text-tertiary); letter-spacing: 0.8px; font-weight: 600; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 12px; margin-bottom: 4px; border-radius: 10px; color: var(--text-secondary); text-decoration: none; cursor: pointer; transition: all 0.2s; position: relative; }
+    .nav-item i { font-size: 20px; width: 24px; }
+    .nav-item span { font-size: 13px; font-weight: 500; }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.03); color: var(--text-primary); }
+    .nav-item.active { background: linear-gradient(90deg, rgba(99, 102, 241, 0.15) 0%, transparent 100%); color: var(--text-primary); }
+    .nav-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 24px; background: var(--accent); border-radius: 0 2px 2px 0; }
+    .nav-item.active i { color: var(--accent); }
+    
+    .user-section { padding: 16px; border-top: 1px solid var(--border); }
+    .user-card { background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; }
+    .user-avatar { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 11px; color: var(--text-tertiary); text-transform: capitalize; }
+    .logout-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 18px; padding: 6px; transition: all 0.2s; }
+    .logout-btn:hover { background: rgba(248, 113, 113, 0.1); border-radius: 8px; }
+    
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 70px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; }
+    .header-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; display: flex; align-items: center; gap: 9px; }
+    .header-title i { font-size: 20px; color: var(--accent); }
+    .header-actions { display: flex; align-items: center; gap: 16px; color: var(--text-secondary); font-size: 13px; }
+    
+    .content { flex: 1; padding: 28px 32px; overflow-y: auto; background: var(--bg-primary); }
+    .view { display: none; position: relative; min-height: 100%; }
+    .view.active { display: block; animation: fadeIn 0.3s; }
+    .view-loading { position: absolute; z-index: 20; inset: 0; display: grid; place-items: start center; padding-top: 18vh; background: color-mix(in srgb, var(--bg-primary) 78%, transparent); backdrop-filter: blur(2px); pointer-events: none; }
+    .view-loading[hidden] { display: none; }
+    .view-loading-card { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 12px 32px rgba(0,0,0,.14); }
+    .view-loading-spinner { width: 22px; height: 22px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: systemSpin .75s linear infinite; }
+    @keyframes systemSpin { to { transform: rotate(360deg); } }
+    .system-loading-bar { position: fixed; z-index: 10000; top: 0; left: 0; width: 34%; height: 3px; opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, var(--accent), #60a5fa); }
+    .system-loading-bar.active { opacity: 1; animation: systemLoadingTravel 1.1s ease-in-out infinite; }
+    @keyframes systemLoadingTravel { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    /* VENTA */
+    .pos-grid { display: grid; grid-template-columns: 1fr 420px; gap: 24px; height: calc(100vh - 208px); min-height: 420px; }
+    .products-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+    .panel-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; }
+    .search-box { flex: 1; position: relative; }
+    .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); font-size: 18px; }
+    .search-box input { width: 100%; background: rgba(15, 16, 38, 0.5); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px 11px 42px; color: var(--text-primary); font-size: 13px; outline: none; transition: all 0.2s; }
+    .search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+    .products-grid { flex: 1; overflow-y: auto; padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; align-content: start; }
+    .product-card { background: rgba(255, 255, 255, 0.01); border: 1px solid var(--border); border-radius: 12px; padding: 16px; cursor: pointer; transition: all 0.2s; }
+    .product-card:hover { border-color: var(--border-hover); background: rgba(99, 102, 241, 0.05); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3); }
+    .product-name { font-weight: 600; font-size: 13px; margin-bottom: 8px; line-height: 1.4; }
+    .product-price { color: var(--success); font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .product-stock { font-size: 11px; color: var(--text-tertiary); }
+    
+    .cart-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; }
+    .cart-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .cart-header h3 { font-size: 15px; font-weight: 600; }
+    .cart-items { flex: 1; overflow-y: auto; }
+    .cart-item { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .cart-item-name { font-weight: 500; font-size: 13px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cart-item-price { font-size: 12px; color: var(--text-tertiary); }
+    .qty-control { display: flex; align-items: center; gap: 10px; background: rgba(15, 16, 38, 0.5); border-radius: 8px; padding: 4px; }
+    .qty-btn { width: 28px; height: 28px; border: none; background: none; color: var(--text-secondary); cursor: pointer; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .qty-btn:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-primary); }
+    .qty-value { min-width: 30px; text-align: center; font-size: 13px; font-weight: 600; }
+    .cart-item-total { font-weight: 600; min-width: 70px; text-align: right; }
+    .remove-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 18px; padding: 4px; }
+    
+    .cart-footer { padding: 20px 24px; border-top: 1px solid var(--border); background: rgba(15, 16, 38, 0.3); }
+    .cart-summary { margin-bottom: 16px; }
+    .summary-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 13px; color: var(--text-secondary); }
+    .summary-row.total { padding-top: 12px; border-top: 1px solid var(--border); font-size: 16px; font-weight: 700; color: var(--text-primary); }
+    .btn-charge { width: 100%; background: linear-gradient(135deg, var(--success) 0%, #059669 100%); color: #fff; border: none; border-radius: 10px; padding: 14px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; box-shadow: 0 10px 40px rgba(16, 185, 129, 0.2); }
+    .btn-charge:hover { transform: translateY(-2px); box-shadow: 0 15px 50px rgba(16, 185, 129, 0.3); }
+
+    .sale-mode-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 18px; }
+    .sale-mode-label { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+    .mode-group { display: flex; gap: 5px; background: rgba(15, 16, 38, 0.5); padding: 4px; border-radius: 10px; }
+    .mode-btn { border: none; background: transparent; color: var(--text-secondary); padding: 8px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: all 0.2s; }
+    .mode-btn i { font-size: 15px; }
+    .mode-btn:hover { color: var(--text-primary); }
+    .mode-btn.active { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%); color: #fff; box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35); }
+    .mesa-select-wrap { display: flex; align-items: center; gap: 8px; }
+    .mesa-select-wrap .form-select { min-width: 230px; padding: 9px 12px; }
+    .sale-mode-info { margin-left: auto; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-tertiary); }
+    kbd.kbd-atajo { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 5px; font-size: 10.5px; font-weight: 700; font-family: inherit; line-height: 1; background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-secondary); }
+    .search-box .kbd-atajo { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+    #buscarProducto { padding-right: 48px; }
+    .btn-charge .kbd-atajo { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.35); color: #fff; }
+    
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .card-header { padding: 24px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-header h3 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+    .btn { padding: 10px 18px; border: none; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%); color: #fff; }
+    .btn-primary:hover { box-shadow: 0 8px 30px rgba(99, 102, 241, 0.3); }
+    .btn-success { background: linear-gradient(135deg, var(--success) 0%, var(--success-hover) 100%); color: #fff; }
+    .btn-ghost { background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.05); color: var(--text-primary); }
+    
+    .table-container { overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table thead th { background: rgba(15, 16, 38, 0.5); padding: 14px 28px; text-align: left; font-size: 11px; text-transform: uppercase; color: var(--text-tertiary); font-weight: 600; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+    .table tbody td { padding: 16px 28px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .table tbody tr { transition: all 0.2s; }
+    .table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    .table tbody tr:last-child td { border-bottom: none; }
+    
+    .badge { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .badge-success { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .badge-warning { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .badge-danger { background: rgba(248, 113, 113, 0.15); color: var(--danger); }
+    .badge-info { background: rgba(59, 130, 246, 0.15); color: var(--info); }
+    
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 28px; }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; position: relative; overflow: hidden; }
+    .stat-card::before { content: ''; position: absolute; top: 0; right: 0; width: 100px; height: 100px; background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 16px; position: relative; z-index: 1; }
+    .stat-icon.blue { background: rgba(59, 130, 246, 0.15); color: var(--info); }
+    .stat-icon.green { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+    .stat-icon.purple { background: rgba(139, 92, 246, 0.15); color: #a78bfa; }
+    .stat-icon.orange { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+    .stat-label { color: var(--text-secondary); font-size: 13px; margin-bottom: 8px; position: relative; z-index: 1; }
+    .stat-value { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; position: relative; z-index: 1; }
+    
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 50% 20%, rgba(99, 102, 241, 0.16) 0%, rgba(2, 6, 23, 0.76) 62%); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); align-items: center; justify-content: center; z-index: 2000; pointer-events: auto; }
+    .modal.active { display: flex; animation: fadeIn 0.2s; }
+    .modal-update-required { z-index: 5000; background: radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.22) 0%, rgba(2, 6, 23, 0.92) 65%); }
+    .upd-req-badge { display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 11px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); color: var(--warning); font-size: 13px; font-weight: 600; }
+    .upd-req-track { height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; border: 1px solid var(--border); }
+    .upd-req-bar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #fbbf24, #f59e0b); transition: width 0.25s; }
+    .modal-content { position: relative; background: linear-gradient(160deg, rgba(42, 44, 79, 0.96) 0%, rgba(20, 21, 43, 0.98) 100%); border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 22px; width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: 0 50px 120px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08); animation: modalIn 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+    .modal-content::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent); pointer-events: none; }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(0.965); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .modal-header { padding: 22px 26px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.018); }
+    .modal-header h3 { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 12px; letter-spacing: -0.2px; }
+    .modal-header h3 i { width: 34px; height: 34px; border-radius: 10px; background: rgba(99, 102, 241, 0.13); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+    .modal-close { width: 34px; height: 34px; border: 1px solid transparent; background: rgba(255, 255, 255, 0.03); color: var(--text-tertiary); cursor: pointer; font-size: 19px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; transition: all 0.2s; }
+    .modal-close:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.07); border-color: var(--border); }
+    .modal-body { padding: 24px 26px; }
+    .modal-footer { padding: 18px 26px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; background: rgba(10, 11, 26, 0.34); }
+    
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 500; color: var(--text-primary); }
+    .form-input, .form-select { width: 100%; background: rgba(15, 16, 38, 0.5); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; color: var(--text-primary); font-size: 13px; outline: none; transition: all 0.2s; user-select: text; -webkit-user-select: text; pointer-events: auto; }
+    /* Todos los módulos usan controles editables, incluso búsquedas sin estas clases.
+       Mantener el área de texto y la interacción disponibles para controles dinámicos. */
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(:disabled):not([readonly]),
+    textarea:not(:disabled):not([readonly]), select:not(:disabled) {
+      pointer-events: auto; user-select: text; -webkit-user-select: text; cursor: text;
+    }
+    input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), select:not(:disabled) { pointer-events: auto; }
+    .form-input:focus, .form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1); }
+    .cobro-resultados-fiado { position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:210px;overflow-y:auto;z-index:1100;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.35); }
+    .cobro-resultados-fiado button { width:100%;display:block;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text-primary);cursor:pointer; }
+    .cobro-resultados-fiado button:hover { background:rgba(99,102,241,.12); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .module-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .module-option { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; background: rgba(15, 16, 38, 0.5); font-size: 12.5px; color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+    .module-option:hover { border-color: var(--accent); color: var(--text-primary); }
+    .module-option input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+    .module-option.disabled { opacity: 0.45; pointer-events: none; }
+    .module-option i { font-size: 16px; color: var(--accent); }
+    .form-hint { display: block; margin-top: 7px; font-size: 11.5px; color: var(--text-tertiary); }
+    .notice { display: flex; gap: 8px; align-items: flex-start; padding: 11px 13px; border: 1px solid rgba(99, 102, 241, 0.28); background: rgba(99, 102, 241, 0.08); border-radius: 10px; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+    .notice i { color: var(--accent); font-size: 16px; flex-shrink: 0; }
+    
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.15); }
+
+    .theme-toggle {
+      width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 19px; transition: all 0.2s;
+    }
+    .theme-toggle:hover { color: var(--text-primary); border-color: var(--border-hover); }
+    .change-box { background: rgba(15, 16, 38, 0.5); }
+
+    .header { position: relative; }
+    .header-icon-btn {
+      position: relative; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03); color: var(--text-secondary); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 19px; transition: all 0.2s;
+    }
+    .header-icon-btn:hover, .header-icon-btn.active { color: var(--text-primary); border-color: var(--border-hover); background: rgba(99, 102, 241, 0.12); }
+    .notification-count {
+      position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px;
+      border-radius: 999px; background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff;
+      font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--bg-secondary); box-shadow: 0 4px 12px rgba(225, 29, 72, 0.45);
+    }
+    .notification-panel {
+      position: absolute; top: 60px; right: 26px; width: 384px; max-height: min(570px, calc(100vh - 92px));
+      display: flex; flex-direction: column; overflow: hidden; z-index: 1400;
+      background: linear-gradient(150deg, rgba(66, 70, 112, 0.76) 0%, rgba(18, 19, 42, 0.82) 62%, rgba(30, 24, 60, 0.76) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 22px;
+      backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+      opacity: 0; transform: translateY(-10px) scale(0.97); pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .notification-panel::before {
+      content: ''; position: absolute; left: -20%; right: -20%; top: -55%; height: 90%;
+      background: radial-gradient(ellipse at center, rgba(139, 92, 246, 0.34), transparent 68%);
+      pointer-events: none;
+    }
+    .notification-panel.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .notification-head {
+      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 18px 20px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .notification-head h3 { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+    .notification-head h3 i { font-size: 17px; color: #c4b5fd; }
+    .notification-head-actions { display: flex; gap: 6px; }
+    .notification-mini-btn {
+      width: 29px; height: 29px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.62); cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.2s;
+    }
+    .notification-mini-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+    .notification-list { position: relative; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .notification-item {
+      display: flex; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid transparent;
+      transition: all 0.2s; position: relative; cursor: pointer;
+    }
+    .notification-item:hover { background: rgba(255, 255, 255, 0.055); border-color: rgba(255, 255, 255, 0.08); }
+    .notification-item:active { transform: scale(0.99); }
+    .notification-item.unread { background: rgba(99, 102, 241, 0.12); border-color: rgba(129, 140, 248, 0.18); }
+    .notification-item.unread::after {
+      content: ''; position: absolute; top: 15px; right: 14px; width: 7px; height: 7px;
+      border-radius: 50%; background: #818cf8; box-shadow: 0 0 10px rgba(129, 140, 248, 0.8);
+    }
+    .notification-icon {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; background: rgba(99, 102, 241, 0.16); color: #a5b4fc;
+    }
+    .notification-item.success .notification-icon { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .notification-item.warning .notification-icon { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+    .notification-item.info .notification-icon { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+    .notification-item.neutral .notification-icon { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+    .notification-content { min-width: 0; padding-right: 8px; }
+    .notification-title { font-size: 12.5px; font-weight: 600; color: #fff; }
+    .notification-text { font-size: 11.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.62); margin-top: 3px; }
+    .notification-time { font-size: 10px; font-weight: 600; color: rgba(255, 255, 255, 0.36); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .notification-empty { padding: 34px 20px; text-align: center; color: rgba(255, 255, 255, 0.45); font-size: 12px; }
+    .notification-empty i { display: block; font-size: 34px; margin-bottom: 8px; opacity: 0.6; }
+    .notification-footer {
+      position: relative; padding: 12px 20px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      font-size: 10.5px; font-weight: 500; color: rgba(255, 255, 255, 0.4); letter-spacing: 0.2px;
+    }
+
+    .settings-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr); gap: 24px; align-items: start; }
+    .settings-intro {
+      display: flex; gap: 14px; margin: 22px 26px 2px; padding: 16px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.13), rgba(139, 92, 246, 0.05));
+      border: 1px solid rgba(99, 102, 241, 0.2);
+    }
+    .settings-intro-icon {
+      width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      background: rgba(99, 102, 241, 0.16); color: #a5b4fc; font-size: 21px;
+    }
+    .settings-intro strong { display: block; font-size: 13px; }
+    .settings-intro p { font-size: 11.5px; color: var(--text-secondary); margin-top: 4px; line-height: 1.55; }
+    .method-name { display: flex; align-items: center; gap: 11px; font-weight: 600; }
+    .method-icon {
+      width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      background: rgba(99, 102, 241, 0.14); color: var(--accent); font-size: 18px;
+    }
+    .method-actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .method-action { width: 32px; height: 32px; padding: 0; justify-content: center; }
+    .config-preview { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+    .preview-method {
+      display: flex; align-items: center; gap: 11px; padding: 11px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.02); font-size: 12.5px; font-weight: 500;
+    }
+    .preview-method i { color: var(--accent); font-size: 18px; }
+    .preview-method.inactive { opacity: 0.42; }
+    .config-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 18px 20px 8px; }
+    .config-stat { background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border); border-radius: 14px; padding: 15px 16px; }
+    .config-stat span { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+    .config-stat small { display: block; color: var(--text-tertiary); font-size: 10.5px; margin-top: 2px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .settings-tip { padding: 8px 20px 20px; font-size: 11.5px; color: var(--text-tertiary); line-height: 1.55; }
+    .method-preview-modal {
+      display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px;
+      border: 1px dashed rgba(99, 102, 241, 0.38); background: rgba(99, 102, 241, 0.07); margin-top: 4px;
+    }
+    .method-preview-modal .method-icon { width: 48px; height: 48px; font-size: 22px; }
+    .method-preview-name { font-size: 14px; font-weight: 600; }
+    .method-preview-hint { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+
+    [data-theme="light"] {
+      --bg-primary: #f5f4fb;
+      --bg-secondary: #ffffff;
+      --bg-tertiary: #efecfa;
+      --bg-card: #ffffff;
+      --border: rgba(31, 23, 68, 0.08);
+      --border-hover: rgba(108, 77, 246, 0.42);
+      --text-primary: #17132b;
+      --text-secondary: #5f5b74;
+      --text-tertiary: #8e8aa3;
+      --accent: #6c4df6;
+      --accent-hover: #5a3adf;
+      --success: #129a5c;
+      --success-hover: #0b7f4a;
+      --danger: #e5484d;
+      --warning: #d98916;
+      --info: #2f6fed;
+    }
+    [data-theme="light"] body { background: var(--bg-primary); }
+    [data-theme="light"] .nav-item:hover,
+    [data-theme="light"] .user-card,
+    [data-theme="light"] .product-card,
+    [data-theme="light"] .btn-ghost,
+    [data-theme="light"] .theme-toggle,
+    [data-theme="light"] .qty-btn:hover,
+    [data-theme="light"] .modal-close:hover,
+    [data-theme="light"] .table tbody tr:hover { background: rgba(15, 23, 42, 0.04); }
+    [data-theme="light"] .search-box input,
+    [data-theme="light"] .qty-control,
+    [data-theme="light"] .table thead th,
+    [data-theme="light"] .form-input,
+    [data-theme="light"] .form-select,
+    [data-theme="light"] .change-box { background: #f1f5f9; }
+    [data-theme="light"] .cart-footer,
+    [data-theme="light"] .modal-footer { background: #f8fafc; }
+    [data-theme="light"] .mode-group { background: #f1f5f9; }
+    [data-theme="light"] .modal { background: radial-gradient(circle at 50% 20%, rgba(79, 70, 229, 0.12) 0%, rgba(15, 23, 42, 0.46) 62%); }
+    [data-theme="light"] .product-card:hover { background: rgba(79, 70, 229, 0.05); }
+    [data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.15); }
+    [data-theme="light"] .header-icon-btn { background: rgba(15, 23, 42, 0.04); }
+    [data-theme="light"] .modal-content { background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%); border-color: rgba(15, 23, 42, 0.1); box-shadow: 0 50px 120px rgba(15, 23, 42, 0.24), inset 0 1px 0 #ffffff; }
+    [data-theme="light"] .modal-header { background: rgba(15, 23, 42, 0.018); }
+    [data-theme="light"] .modal-header h3 i { background: rgba(79, 70, 229, 0.1); }
+    [data-theme="light"] .modal-footer { background: #f8fafc; }
+    [data-theme="light"] .notification-panel { background: linear-gradient(150deg, rgba(255, 255, 255, 0.88) 0%, rgba(241, 245, 249, 0.82) 62%, rgba(238, 242, 255, 0.86) 100%); border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 30px 90px rgba(15, 23, 42, 0.22), inset 0 1px 0 #ffffff; }
+    [data-theme="light"] .notification-head, [data-theme="light"] .notification-footer { border-color: rgba(15, 23, 42, 0.08); }
+    [data-theme="light"] .notification-head h3 i { color: var(--accent); }
+    [data-theme="light"] .notification-mini-btn { background: rgba(15, 23, 42, 0.04); border-color: rgba(15, 23, 42, 0.08); color: var(--text-tertiary); }
+    [data-theme="light"] .notification-mini-btn:hover { color: var(--text-primary); background: rgba(15, 23, 42, 0.08); }
+    [data-theme="light"] .notification-item:hover { background: rgba(79, 70, 229, 0.05); border-color: rgba(79, 70, 229, 0.1); }
+    [data-theme="light"] .notification-item.unread { background: rgba(79, 70, 229, 0.08); border-color: rgba(79, 70, 229, 0.16); }
+    [data-theme="light"] .notification-title { color: var(--text-primary); }
+    [data-theme="light"] .notification-text { color: var(--text-secondary); }
+    [data-theme="light"] .notification-time { color: var(--text-tertiary); }
+    [data-theme="light"] .notification-footer { color: var(--text-tertiary); }
+    [data-theme="light"] .settings-intro { background: linear-gradient(135deg, rgba(79, 70, 229, 0.09), rgba(139, 92, 246, 0.04)); border-color: rgba(79, 70, 229, 0.15); }
+    [data-theme="light"] .settings-intro-icon, [data-theme="light"] .method-icon { color: var(--accent); }
+    [data-theme="light"] .preview-method, [data-theme="light"] .config-stat { background: #f8fafc; }
+    [data-theme="light"] .method-preview-modal { background: rgba(79, 70, 229, 0.05); }
+
+    /* ===== Rediseño POS 2026: lavanda + índigo ===== */
+    .header { height: 72px; padding: 0 28px; }
+    .header-actions { gap: 12px; }
+    #reloj { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+    #reloj::first-letter { text-transform: uppercase; }
+    .net-pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
+      border: 1px solid var(--border); border-radius: 999px; font-size: 11.5px;
+      font-weight: 600; color: var(--text-secondary); white-space: nowrap;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .net-pill i { font-size: 15px; }
+
+    .products-panel { background: transparent; border: none; border-radius: 0; }
+    .panel-header { padding: 0 0 16px; border-bottom: none; }
+    .products-grid { padding: 0; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); }
+    .product-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 16px 16px 18px; min-height: 104px;
+    }
+    .product-card:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(23, 19, 43, 0.10); }
+    .product-info { min-width: 0; flex: 1; }
+    .product-name { font-size: 13.5px; font-weight: 600; margin-bottom: 8px; line-height: 1.35; }
+    .product-price { font-size: 20px; font-weight: 700; margin-bottom: 6px; letter-spacing: -0.3px; }
+    .product-stock { font-size: 11.5px; color: var(--text-tertiary); display: flex; align-items: center; gap: 5px; }
+    .product-thumb {
+      position: relative; width: 58px; height: 74px; flex: 0 0 58px; box-sizing: border-box;
+      border-radius: 14px; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; line-height: 1;
+      background: radial-gradient(circle at 50% 32%, rgba(255, 255, 255, 0.95), rgba(108, 77, 246, 0.12) 78%);
+      border: 1px solid rgba(108, 77, 246, 0.12);
+    }
+    .product-thumb img { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; object-position: center; padding: 0; }
+
+    .cart-item { align-items: flex-start; gap: 12px; }
+    .cart-thumb img { width:100%; height:100%; object-fit:contain; padding:3px; }
+    .cart-thumb {
+      width: 46px; height: 58px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 23px; line-height: 1;
+      background: rgba(108, 77, 246, 0.09); border: 1px solid rgba(108, 77, 246, 0.10);
+    }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .cart-item-name {
+      white-space: normal; line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .cart-item-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; align-self: stretch; gap: 10px; }
+    .cart-item-side .remove-btn { width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; }
+    .qty-control { width: fit-content; margin-top: 8px; }
+    .cart-empty { padding: 48px 24px; text-align: center; color: var(--text-tertiary); font-size: 12.5px; }
+    .cart-empty i { font-size: 44px; display: block; margin-bottom: 12px; opacity: 0.45; }
+    .btn-charge {
+      background: linear-gradient(135deg, #7c5cf7 0%, #9b7cf8 100%);
+      border-radius: 14px; padding: 15px; letter-spacing: 0.3px;
+      box-shadow: 0 14px 30px rgba(108, 77, 246, 0.28);
+    }
+    .btn-charge:hover { box-shadow: 0 18px 38px rgba(108, 77, 246, 0.36); }
+    .btn-primary { background: linear-gradient(135deg, #7c5cf7 0%, #9b7cf8 100%); }
+
+    [data-theme="light"] .sidebar { background: #ffffff; border-right-color: var(--border); }
+    [data-theme="light"] .sidebar-header { border-bottom: none; padding: 26px 22px 14px; }
+    [data-theme="light"] .brand-logo {
+      width: 46px; height: 46px; border-radius: 13px;
+      background: linear-gradient(145deg, #f5f1ff 0%, #e9e2ff 100%);
+      color: var(--accent); border: 1px solid rgba(108, 77, 246, 0.16);
+      box-shadow: 0 10px 24px rgba(108, 77, 246, 0.16); font-size: 23px;
+    }
+    [data-theme="light"] .brand-text h2 { font-size: 17px; }
+    [data-theme="light"] .brand-text p { color: #9a95b0; font-size: 11px; }
+    [data-theme="light"] .nav { padding: 6px 14px; }
+    [data-theme="light"] .nav-section { color: #a5a1b8; font-size: 10px; letter-spacing: 0.12em; padding: 20px 12px 8px; }
+    [data-theme="light"] .nav-item { color: #6c6880; border-radius: 12px; padding: 10px 12px; }
+    [data-theme="light"] .nav-item i { color: #9a95b0; }
+    [data-theme="light"] .nav-item:hover { background: #f4f1fd; color: #17132b; }
+    [data-theme="light"] .nav-item:hover i { color: var(--accent); }
+    [data-theme="light"] .nav-item.active { background: #efeafe; color: #4b2fd6; }
+    [data-theme="light"] .nav-item.active::before { display: none; }
+    [data-theme="light"] .nav-item.active i { color: var(--accent); }
+    [data-theme="light"] .user-section { border-top: none; padding: 12px 16px 18px; }
+    [data-theme="light"] .user-card { background: #fbfaff; border-color: var(--border); border-radius: 14px; padding: 10px 12px; }
+    [data-theme="light"] .user-avatar { border-radius: 11px; background: linear-gradient(140deg, #7c5cf7, #a78bfa); box-shadow: 0 6px 16px rgba(108, 77, 246, 0.25); }
+    [data-theme="light"] .logout-btn { color: #e5484d; }
+
+    [data-theme="light"] .header { background: #ffffff; border-bottom-color: var(--border); }
+    [data-theme="light"] .header-title { color: #17132b; }
+    [data-theme="light"] .header-icon-btn,
+    [data-theme="light"] .theme-toggle { background: #ffffff; border-color: var(--border); color: #6c6880; }
+    [data-theme="light"] .header-icon-btn:hover,
+    [data-theme="light"] .theme-toggle:hover { background: #f4f1fd; border-color: rgba(108, 77, 246, 0.28); color: var(--accent); }
+    [data-theme="light"] .net-pill { background: #eaf8f0; border-color: rgba(18, 154, 92, 0.22); color: #0f8a52; }
+    [data-theme="light"] .net-pill.offline { background: #fff4e5; border-color: rgba(217, 137, 22, 0.25); color: #a8680d; }
+    [data-theme="light"] .notification-count { border-color: #ffffff; }
+
+    [data-theme="light"] .content { background: var(--bg-primary); }
+    [data-theme="light"] .sale-mode-bar {
+      background: #ffffff; border-color: var(--border); border-radius: 16px;
+      padding: 12px 16px; box-shadow: 0 10px 26px rgba(23, 19, 43, 0.05);
+    }
+    [data-theme="light"] .sale-mode-label {
+      background: #f3f0fd; color: #6c6880; padding: 7px 11px; border-radius: 9px;
+      font-size: 10.5px; letter-spacing: 0.06em;
+    }
+    [data-theme="light"] .sale-mode-label i { color: var(--accent); }
+    [data-theme="light"] .mode-group { background: #f3f1fb; }
+    [data-theme="light"] .mode-btn { color: #6c6880; }
+    [data-theme="light"] .mode-btn:hover { color: #17132b; }
+    [data-theme="light"] .mode-btn.active { background: linear-gradient(135deg, #7b5cf7, #9a7dfb); box-shadow: 0 8px 20px rgba(108, 77, 246, 0.30); }
+    [data-theme="light"] .sale-mode-info { color: #9a95b0; }
+
+    [data-theme="light"] .search-box input {
+      background: #ffffff; border-color: var(--border); border-radius: 14px;
+      padding: 13px 16px 13px 44px; box-shadow: 0 8px 22px rgba(23, 19, 43, 0.04);
+    }
+    [data-theme="light"] .search-box input::placeholder { color: #a5a1b8; }
+    [data-theme="light"] .search-box i { left: 16px; color: #a5a1b8; }
+    [data-theme="light"] .search-box input:focus { border-color: rgba(108, 77, 246, 0.45); box-shadow: 0 0 0 3px rgba(108, 77, 246, 0.10); }
+    [data-theme="light"] .product-card { background: #ffffff; border-color: var(--border); box-shadow: 0 10px 26px rgba(23, 19, 43, 0.05); }
+    [data-theme="light"] .product-card:hover { background: #ffffff; border-color: rgba(108, 77, 246, 0.30); }
+    [data-theme="light"] .product-name { color: #17132b; }
+
+    [data-theme="light"] .cart-panel { background: #ffffff; border-color: var(--border); border-radius: 18px; box-shadow: 0 16px 40px rgba(23, 19, 43, 0.06); }
+    [data-theme="light"] .cart-header { border-bottom-color: #f0eef8; }
+    [data-theme="light"] .cart-header h3 { color: #17132b; }
+    [data-theme="light"] .cart-item { border-bottom-color: #f5f3fb; }
+    [data-theme="light"] .cart-item-total { color: #17132b; }
+    [data-theme="light"] .qty-control { background: #f3f1fb; }
+    [data-theme="light"] .qty-btn { color: #6c6880; }
+    [data-theme="light"] .qty-btn:hover { background: #ffffff; color: #17132b; }
+    [data-theme="light"] .remove-btn { color: #b9b5c9; }
+    [data-theme="light"] .remove-btn:hover { color: var(--danger); }
+    [data-theme="light"] .cart-footer { background: #ffffff; border-top-color: #f0eef8; }
+    [data-theme="light"] .summary-row { color: #6c6880; }
+    [data-theme="light"] .summary-row.total { color: #17132b; }
+
+    [data-theme="light"] .card { background: #ffffff; box-shadow: 0 12px 30px rgba(23, 19, 43, 0.05); }
+    [data-theme="light"] .stat-card { background: #ffffff; box-shadow: 0 12px 30px rgba(23, 19, 43, 0.05); }
+    [data-theme="light"] .pos-grid { grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; }
+    [data-theme="light"] .table thead th { background: #faf9fe; color: #9a95b0; padding: 12px 18px; }
+    [data-theme="light"] .table tbody td { border-bottom-color: #f2f0f9; padding: 14px 18px; }
+    [data-theme="light"] .table tbody td:nth-child(2) { min-width: 170px; }
+    [data-theme="light"] .table tbody tr:hover { background: #faf9fe; }
+    [data-theme="light"] .badge-success { background: #e7f8ef; }
+    [data-theme="light"] .badge-warning { background: #fff5e6; }
+    [data-theme="light"] .badge-danger { background: #fdecec; }
+    [data-theme="light"] .badge-info { background: #eaf1fe; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-logo"><i class="ri-goblet-fill"></i></div>
+        <div class="brand-text">
+          <h2>LicorPOS</h2>
+          <p>Punto de Venta</p>
+        </div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Operaciones</div>
+      <div class="nav-item" data-view="inicio"><i class="ri-dashboard-3-line"></i><span>Inicio</span></div>
+      <div class="nav-item active" data-view="venta"><i class="ri-shopping-cart-2-line"></i><span>Punto de Venta</span></div>
+      <div class="nav-item" data-view="caja" title="Ir a Caja (F7)"><i class="ri-wallet-3-line"></i><span>Caja y turnos</span><kbd class="kbd-atajo" style="margin-left:auto;">F7</kbd></div>
+      <div class="nav-section" data-role="admin">Administración</div>
+      <div class="nav-item" data-role="admin" data-view="mesas"><i class="ri-table-line"></i><span>Mesas</span></div>
+      <div class="nav-item" data-role="admin" data-view="meseros"><i class="ri-user-star-line"></i><span>Meseros</span></div>
+      <div class="nav-item" data-role="admin" data-view="productos"><i class="ri-box-3-line"></i><span>Productos</span></div>
+      <div class="nav-item" data-role="admin" data-view="categorias"><i class="ri-price-tag-3-line"></i><span>Categorías</span></div>
+      <div class="nav-item" data-role="admin" data-view="compras"><i class="ri-truck-line"></i><span>Compras</span></div>
+      <div class="nav-item" data-role="admin" data-view="gastos"><i class="ri-wallet-3-line"></i><span>Gastos</span></div>
+      <div class="nav-item" data-view="clientes"><i class="ri-hand-coin-line"></i><span>Fiados</span></div>
+      <div class="nav-item" data-role="admin" data-view="usuarios"><i class="ri-user-settings-line"></i><span>Usuarios</span></div>
+      <div class="nav-item" data-role="admin" data-view="configuracion"><i class="ri-settings-4-line"></i><span>Configuración</span></div>
+      <div class="nav-section">Consultas</div>
+      <div class="nav-item" data-view="historial" title="Ir a Comprobantes (F9)"><i class="ri-file-list-3-line"></i><span>Comprobantes y Ventas</span><kbd class="kbd-atajo" style="margin-left:auto;">F9</kbd></div>
+      <div class="nav-item" data-role="admin" data-view="reportes"><i class="ri-bar-chart-box-line"></i><span>Reportes</span></div>
+      <div class="nav-item" data-role="admin" data-view="comisiones"><i class="ri-hand-coin-line"></i><span>Comisiones y servicio</span></div>
+        <div class="nav-item" data-view="sucursales"><i class="ri-store-3-line"></i><span>Sucursales</span></div>
+      <div class="nav-item" data-role="admin" data-view="auditoria"><i class="ri-shield-check-line"></i><span>Auditoría</span></div>
+    </nav>
+    <div class="user-section">
+      <div class="user-card">
+        <div class="user-avatar" id="avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="userDisplay">Usuario</div>
+          <div class="user-role" id="userRol">rol</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Cerrar Sesión"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="header">
+      <div class="header-title" id="pageTitle">Punto de Venta</div>
+      <div class="header-actions">
+        <button id="rootViewExit" class="btn btn-gold" style="display:none" onclick="salirVistaRoot()"><i class="ri-arrow-go-back-line"></i> Volver a ROOT</button>
+        <span id="appNetStatus" class="net-pill"><i class="ri-wifi-line"></i><span>En línea</span></span>
+        <button class="header-icon-btn" id="notificationBtn" onclick="toggleNotificaciones(event)" title="Notificaciones" aria-label="Notificaciones">
+          <i class="ri-notification-3-line"></i>
+          <span class="notification-count" id="notificationCount">0</span>
+        </button>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Cambiar tema"><i class="ri-sun-line" id="themeIcon"></i></button>
+        <i class="ri-time-line"></i>
+        <span id="reloj" class="header-clock"></span>
+      </div>
+      <div class="notification-panel" id="notificationPanel" aria-label="Notificaciones">
+        <div class="notification-head">
+          <h3><i class="ri-notification-3-line"></i> Notificaciones</h3>
+          <div class="notification-head-actions">
+            <button class="notification-mini-btn" onclick="event.stopPropagation(); marcarNotificacionesLeidas()" title="Marcar como leídas"><i class="ri-check-double-line"></i></button>
+            <button class="notification-mini-btn" onclick="event.stopPropagation(); cargarNotificaciones()" title="Actualizar notificaciones"><i class="ri-refresh-line"></i></button>
+          </div>
+        </div>
+        <div class="notification-list" id="notificationList"><div class="notification-empty"><i class="ri-loader-4-line"></i>Cargando notificaciones...</div></div>
+        <div class="notification-footer"><i class="ri-shield-check-line"></i> LicorPOS · Notificaciones del sistema</div>
+      </div>
+    </header>
+    <div class="content">
+      <div id="sucursalVistaBanner" class="notice" style="display:none;margin:0 0 16px;align-items:center;justify-content:space-between;gap:12px;">
+        <span id="sucursalVistaTexto"></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="volverDashboardSucursal()"><i class="ri-arrow-go-back-line"></i> Volver</button>
+          <button class="btn btn-ghost" onclick="salirVistaSucursal()"><i class="ri-logout-box-r-line"></i> Salir a Sucursal Principal</button>
+        </div>
+      </div>
+      <!-- INICIO / DASHBOARD -->
+      <div class="view" id="view-inicio">
+        <div id="inicioSucursalVista" style="display:none;margin-bottom:14px;">
+          <button class="btn btn-ghost" onclick="salirVistaSucursal()"><i class="ri-logout-box-r-line"></i> Salir a Sucursal Principal</button>
+        </div>
+        <div class="stats-grid" id="inicioResumen" style="padding: 0 0 6px;"></div>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; margin-top: 20px;">
+          <div class="card" style="margin: 0;">
+            <div class="card-header"><h3><i class="ri-line-chart-line" style="color: var(--accent);"></i> Últimos 7 días</h3></div>
+            <div class="table-container">
+              <table class="table">
+                <thead><tr><th>Día</th><th>Ventas</th><th>Total</th><th>Utilidad</th></tr></thead>
+                <tbody id="inicioTablaDias"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" style="margin: 0;">
+            <div class="card-header"><h3><i class="ri-trophy-line" style="color: var(--warning);"></i> Más vendidos</h3></div>
+            <div class="table-container">
+              <table class="table">
+                <thead><tr><th>Producto</th><th>Cantidad</th><th>Total</th></tr></thead>
+                <tbody id="inicioTablaTop"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px;">
+          <div class="card" style="margin: 0;">
+            <div class="card-header"><h3><i class="ri-alert-line" style="color: var(--danger);"></i> Alertas de inventario</h3></div>
+            <div class="table-container">
+              <table class="table">
+                <thead><tr><th>Producto</th><th>Stock</th><th>Mínimo</th></tr></thead>
+                <tbody id="inicioTablaStock"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" style="margin: 0;">
+            <div class="card-header"><h3><i class="ri-flashlight-line" style="color: var(--info);"></i> Accesos rápidos</h3></div>
+            <div style="padding: 18px 22px; display: flex; flex-direction: column; gap: 10px;" id="inicioAccesos"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VENTA -->
+      <div class="view active" id="view-venta">
+        <div class="sale-mode-bar">
+          <span class="sale-mode-label"><i class="ri-store-2-line"></i> Tipo de venta</span>
+          <div class="mode-group">
+            <button type="button" class="mode-btn active" id="modeParticular" onclick="setTipoVenta('particular')"><i class="ri-user-line"></i> Particular</button>
+            <button type="button" class="mode-btn" id="modeMesa" onclick="setTipoVenta('mesa')"><i class="ri-table-line"></i> Mesa</button>
+            <button type="button" class="mode-btn" id="modeFiado" onclick="setModoCobroVenta()" title="Venta fiada (F4)"><i class="ri-hand-coin-line"></i> Fiado <kbd class="kbd-atajo">F4</kbd></button>
+          </div>
+          <div id="posBuscarFiadoWrap" style="display:none;min-width:240px;flex:1;max-width:380px;position:relative;">
+            <input type="text" class="form-input" id="posBuscarFiado" placeholder="Buscar cliente por documento" autocomplete="off" inputmode="numeric" oninput="buscarClienteFiado()">
+            <div id="posResultadosFiado" class="cobro-resultados-fiado" style="display:none;"></div>
+            <small id="posClienteFiadoElegido" class="form-hint" style="display:none;"></small>
+          </div>
+          <div class="mesa-select-wrap" id="mesaSelectWrap" style="display: none;">
+            <select class="form-select" id="selMesaVenta" onchange="actualizarInfoMesa()"></select>
+            <button type="button" class="btn btn-ghost" onclick="abrirModalMesa('venta')" title="Registrar mesa"><i class="ri-add-line"></i></button>
+          </div>
+          <div class="sale-mode-info" id="saleModeInfo"><i class="ri-information-line"></i> Venta directa sin mesa</div>
+        </div>
+        <div class="pos-grid">
+          <div class="products-panel">
+            <div class="panel-header">
+              <div class="search-box">
+                <i class="ri-search-line"></i>
+                <input type="text" id="buscarProducto" placeholder="Buscar producto por nombre o código..." title="Buscar producto (F3)">
+                <kbd class="kbd-atajo">F3</kbd>
+              </div>
+              <button class="btn btn-ghost" onclick="abrirModalAtajos()" title="Atajos de teclado (F1)" aria-label="Atajos de teclado" style="padding: 8px 10px;"><i class="ri-keyboard-line"></i> <kbd class="kbd-atajo">F1</kbd></button>
+            </div>
+            <div class="products-grid" id="productosGrid"></div>
+          </div>
+          <div class="cart-panel">
+            <div class="cart-header">
+              <i class="ri-shopping-bag-3-line" style="color: var(--accent); font-size: 20px;"></i>
+              <h3>Carrito de Compra</h3>
+              <button class="btn btn-ghost" onclick="nuevaVentaPOS()" title="Nueva venta (F6)" style="margin-left: auto; padding: 6px 9px;"><i class="ri-delete-bin-6-line"></i> <kbd class="kbd-atajo">F6</kbd></button>
+            </div>
+            <div class="cart-items" id="carritoItems"></div>
+            <div class="cart-footer">
+              <div class="cart-summary">
+                <div class="summary-row"><span>Subtotal</span><span id="subtotal">$0.00</span></div>
+                <div class="summary-row"><span>Descuento</span><span>$0.00</span></div>
+                <div class="summary-row total"><span>Total</span><span id="total">$0.00</span></div>
+              </div>
+              <button class="btn-charge" onclick="abrirCobro()" title="Cobrar venta (F2)"><i class="ri-money-dollar-circle-line" style="font-size: 20px;"></i> COBRAR VENTA <kbd class="kbd-atajo">F2</kbd></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MESAS -->
+      <div class="view" id="view-mesas">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-table-line" style="color: var(--accent);"></i> Mesas Registradas</h3>
+            <button class="btn btn-primary" onclick="abrirModalMesa('mesas')"><i class="ri-add-line"></i> Nueva Mesa</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Mesa</th><th>Zona</th><th>Capacidad</th><th>Mesero</th><th>Estado</th><th style="text-align: right;">Acciones</th></tr></thead>
+              <tbody id="tablaMesas"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MESEROS -->
+      <div class="view" id="view-meseros">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-user-star-line" style="color: var(--accent);"></i> Meseros Registrados</h3>
+            <button class="btn btn-primary" onclick="abrirModalMesero()"><i class="ri-add-line"></i> Nuevo Mesero</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Mesero</th><th>Cédula</th><th>Celular</th><th>Comisión</th><th>Estado</th><th style="text-align: right;">Acciones</th></tr></thead>
+              <tbody id="tablaMeseros"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCTOS -->
+      <div class="view" id="view-productos">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-box-3-line" style="color: var(--accent);"></i> Catálogo de Productos</h3>
+            <button class="btn btn-primary" onclick="abrirModalProducto()"><i class="ri-add-line"></i> Nuevo Producto</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Precio Compra</th><th>Precio Venta (sin IVA)</th><th>IVA</th><th>Precio Final</th><th>Stock</th><th>Stock Mín.</th><th>Estado</th><th style="text-align: right;">Acciones</th></tr></thead>
+              <tbody id="tablaProductos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CATEGORIAS -->
+      <div class="view" id="view-categorias">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-price-tag-3-line" style="color: var(--accent);"></i> Gestión de Categorías</h3>
+            <button class="btn btn-primary" onclick="abrirModalCategoria()"><i class="ri-add-line"></i> Nueva Categoría</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>IVA</th><th style="text-align:right">Acciones</th></tr></thead>
+              <tbody id="tablaCategorias"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- USUARIOS -->
+      <div class="view" id="view-usuarios">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-user-settings-line" style="color: var(--accent);"></i> Usuarios del Sistema</h3>
+            <button class="btn btn-primary" onclick="abrirModalUsuario()"><i class="ri-user-add-line"></i> Nuevo Usuario</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Usuario</th><th>Nombre Completo</th><th>Sucursal</th><th>Contraseña</th><th>Rol</th><th>Módulos</th><th>Estado</th><th>Fecha Registro</th><th style="text-align: right;">Acciones</th></tr></thead>
+              <tbody id="tablaUsuarios"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFIGURACION -->
+      <div class="view" id="view-configuracion">
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header"><h3><i class="ri-store-2-line" style="color:var(--accent);"></i> Datos del negocio</h3></div>
+          <div style="padding:20px 24px;">
+            <div class="form-row">
+              <div class="form-group"><label>Razón social *</label><input class="form-input" id="perfilRazonSocial"></div>
+              <div class="form-group"><label>Nombre comercial *</label><input class="form-input" id="perfilNombreComercial"></div>
+              <div class="form-group"><label>Propietario</label><input class="form-input" id="perfilPropietario"></div>
+              <div class="form-group"><label>NIT / identificación</label><input class="form-input" id="perfilNit"></div>
+              <div class="form-group"><label>Teléfono</label><input class="form-input" id="perfilTelefono"></div>
+              <div class="form-group"><label>WhatsApp</label><input class="form-input" id="perfilWhatsapp"></div>
+              <div class="form-group"><label>Correo</label><input class="form-input" id="perfilCorreo" type="email"></div>
+              <div class="form-group"><label>Ciudad</label><input class="form-input" id="perfilCiudad"></div>
+              <div class="form-group" style="grid-column:1/-1;"><label>Dirección</label><input class="form-input" id="perfilDireccion"></div>
+            </div>
+            <div class="form-row" style="margin:8px 0 18px;">
+              <div class="form-group"><label>Código asignado por ROOT</label><input class="form-input" id="perfilCodigo" readonly></div>
+              <div class="form-group"><label>Estado de la licencia</label><input class="form-input" id="perfilEstadoLicencia" readonly></div>
+              <div class="form-group"><label>Días de activación</label><input class="form-input" id="perfilDiasActivacion" readonly></div>
+              <div class="form-group"><label>Días de mora</label><input class="form-input" id="perfilDiasMora" readonly></div>
+              <div class="form-group"><label>Fecha de activación</label><input class="form-input" id="perfilFechaActivacion" readonly></div>
+              <div class="form-group"><label>Fecha de vencimiento</label><input class="form-input" id="perfilFechaVencimiento" readonly></div>
+              <div class="form-group" style="grid-column:1/-1;"><label>Observaciones de ROOT</label><input class="form-input" id="perfilObservaciones" readonly></div>
+            </div>
+            <button class="btn btn-primary" onclick="guardarPerfilNegocioAdmin()"><i class="ri-save-2-line"></i> Guardar datos del negocio</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header"><h3><i class="ri-user-settings-line" style="color:var(--accent);"></i> Mi usuario y contraseña</h3></div>
+          <div style="padding:20px 24px;">
+            <div class="form-row">
+              <div class="form-group"><label>Usuario para iniciar sesión *</label><input class="form-input" id="perfilAdminUsuario" autocomplete="username"></div>
+              <div class="form-group"><label>Nombre</label><input class="form-input" id="perfilAdminNombre"></div>
+              <div class="form-group"><label>Nueva contraseña</label><input class="form-input" id="perfilAdminPassword" type="password" autocomplete="new-password" placeholder="Dejar vacío para conservarla"></div>
+              <div class="form-group"><label>Confirmar contraseña</label><input class="form-input" id="perfilAdminConfirmar" type="password" autocomplete="new-password"></div>
+            </div>
+            <button class="btn btn-primary" onclick="guardarPerfilAdmin()"><i class="ri-save-2-line"></i> Guardar acceso</button>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="ri-settings-4-line" style="color: var(--accent);"></i> Configuración de Cobro</h3>
+              <button class="btn btn-primary" onclick="abrirModalMetodoPago()"><i class="ri-add-line"></i> Nuevo Método</button>
+            </div>
+            <div class="settings-intro">
+              <div class="settings-intro-icon"><i class="ri-wallet-3-line"></i></div>
+              <div>
+                <strong>Métodos de pago personalizados</strong>
+                <p>Agrega cualquier forma de cobro que use tu negocio. Los métodos activos aparecerán automáticamente al finalizar una venta.</p>
+              </div>
+            </div>
+            <div class="table-container">
+              <table class="table">
+                <thead><tr><th>Método de Pago</th><th>Estado</th><th style="text-align: right;">Acciones</th></tr></thead>
+                <tbody id="tablaMetodosPago"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom: 20px;">
+              <div class="card-header">
+                <h3><i class="ri-eye-line" style="color: var(--accent);"></i> Vista Previa en Caja</h3>
+              </div>
+              <div class="config-preview" id="configPreviewMetodos"></div>
+            </div>
+            <div class="card">
+              <div class="config-stats">
+                <div class="config-stat"><span id="cfgMetodosActivos">0</span><small>Activos</small></div>
+                <div class="config-stat"><span id="cfgMetodosTotal">0</span><small>Registrados</small></div>
+              </div>
+              <div class="settings-tip"><i class="ri-information-line"></i> El último método activo no puede desactivarse ni eliminarse para evitar ventas sin forma de cobro.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 20px;">
+          <div class="card-header">
+            <h3><i class="ri-lock-password-line" style="color: var(--warning);"></i> Clave maestra asignada por ROOT</h3>
+            <span class="badge badge-info" id="claveMaestraBadge">Cargando...</span>
+          </div>
+          <div style="padding: 20px 24px;">
+            <div class="settings-intro" style="margin-bottom: 14px;">
+              <div class="settings-intro-icon"><i class="ri-shield-keyhole-line"></i></div>
+              <div>
+                <strong>Solo el dueño del negocio puede modificar o eliminar comprobantes</strong>
+                <p>Cuando un cajero intenta cambiar o anular un comprobante, el sistema le pedirá esta contraseña. El ROOT puede hacerlo siempre sin pedirla.</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Tu clave maestra actual</label>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="password" class="form-input" id="claveMaestraActual" readonly autocomplete="off" placeholder="Sin configurar" aria-label="Contraseña maestra actual guardada" style="flex: 1; min-width: 0;">
+                <button type="button" class="btn btn-ghost" style="padding: 10px 12px;" onclick="toggleClaveMaestraVisibilidad('claveMaestraActual', this)" title="Ver contraseña maestra" aria-label="Ver contraseña maestra"><i class="ri-eye-off-line"></i></button>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nueva contraseña maestra</label>
+                <input type="password" class="form-input" id="claveMaestraNueva" autocomplete="new-password" placeholder="Mínimo 4 caracteres">
+              </div>
+              <div class="form-group">
+                <label>Confirmar contraseña</label>
+                <input type="password" class="form-input" id="claveMaestraNueva2" autocomplete="new-password" placeholder="Repetir contraseña">
+              </div>
+            </div>
+            <div id="claveMaestraEstado" style="display:flex;gap:10px;align-items:flex-start;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:11px;padding:13px 15px;color:#fbbf24;font-size:12px;line-height:1.5;margin-bottom:14px;"><i class="ri-information-line"></i><span>Consulta el estado de la contraseña maestra.</span></div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button class="btn btn-gold" onclick="guardarClaveMaestra()"><i class="ri-save-2-line"></i> Guardar contraseña</button>
+              <button class="btn btn-ghost" onclick="quitarClaveMaestra()"><i class="ri-lock-unlock-line"></i> Quitar contraseña</button>
+            </div>
+          </div>
+        </div>
+
+        
+      </div>
+
+      <!-- HISTORIAL / COMPROBANTES -->
+      <div class="view" id="view-historial">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-file-list-3-line" style="color: var(--accent);"></i> Comprobantes y Ventas</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+              <div class="search-box" style="min-width: 240px;">
+                <i class="ri-search-line"></i>
+                <input type="text" id="filtroFactura" placeholder="Buscar por folio, cliente o mesa" oninput="programarBusquedaFacturas()">
+              </div>
+              <input type="date" id="filtroFecha" class="form-input" style="width: auto;" onchange="cargarVentas()">
+              <button class="btn btn-ghost" onclick="limpiarFiltroFacturas()"><i class="ri-filter-off-line"></i> Limpiar</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Folio</th><th>Fecha y Hora</th><th>Cajero</th><th>Cliente</th><th>Tipo / Mesa</th><th>Total</th><th>Tipo Pago</th><th style="text-align: right;">Acciones</th></tr></thead>
+              <tbody id="tablaVentas"></tbody>
+            </table>
+          </div>
+          <div id="masVentasWrap" style="display:none; text-align:center; padding: 14px;">
+            <button class="btn btn-ghost" id="btnMasVentas" onclick="cargarMasVentas()"><i class="ri-add-line"></i> Cargar más comprobantes</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 24px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-arrow-go-back-line" style="color: var(--warning);"></i> Devoluciones y notas de crédito</h3>
+            <button class="btn btn-ghost" onclick="cargarDevoluciones()"><i class="ri-refresh-line"></i> Actualizar</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Fecha</th><th>Venta</th><th>Motivo</th><th>Método</th><th>Total</th><th>Registró</th></tr></thead>
+              <tbody id="tablaDevoluciones"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAJA -->
+      <div class="view" id="view-caja">
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-wallet-3-line" style="color: var(--accent);"></i> Turno de caja</h3>
+            <div id="cajaAcciones" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
+          </div>
+          <div id="cajaResumen" style="padding: 22px 28px;"></div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header"><h3><i class="ri-swap-box-line" style="color: var(--info);"></i> Movimientos del turno</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Fecha</th><th>Tipo</th><th>Monto</th><th>Motivo</th><th>Usuario</th></tr></thead>
+              <tbody id="tablaCajaMov"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3><i class="ri-history-line" style="color: var(--accent);"></i> Cierres anteriores</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Apertura</th><th>Cierre</th><th>Usuario</th><th>Base</th><th>Ventas</th><th>Esperado</th><th>Contado</th><th>Diferencia</th></tr></thead>
+              <tbody id="tablaCajaHistorial"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPRAS -->
+      <div class="view" id="view-compras">
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-truck-line" style="color: var(--accent);"></i> Proveedores</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-ghost" onclick="abrirModalProveedor()"><i class="ri-add-line"></i> Nuevo proveedor</button>
+              <button class="btn btn-success" onclick="abrirModalCompra()"><i class="ri-shopping-bag-3-line"></i> Registrar compra</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Proveedor</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th style="text-align:right;">Acciones</th></tr></thead>
+              <tbody id="tablaProveedores"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header"><h3><i class="ri-file-list-2-line" style="color: var(--info);"></i> Historial de compras</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Folio</th><th>Fecha</th><th>Proveedor</th><th>Comprobante</th><th>Pago</th><th>Total</th><th style="text-align:right;">Detalle</th></tr></thead>
+              <tbody id="tablaCompras"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3><i class="ri-calendar-check-line" style="color: var(--warning);"></i> Lotes y vencimientos</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Producto</th><th>Lote</th><th>Vence</th><th>Cantidad</th><th>Estado</th></tr></thead>
+              <tbody id="tablaLotes"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 24px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-bank-card-line" style="color: var(--danger);"></i> Cuentas por pagar a proveedores</h3>
+            <button class="btn btn-ghost" onclick="cargarCuentasPorPagar()"><i class="ri-refresh-line"></i> Actualizar</button>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Proveedor</th><th>Compras a crédito</th><th>Abonado</th><th>Saldo</th><th style="text-align:right;">Acciones</th></tr></thead>
+              <tbody id="tablaCuentasPorPagar"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- GASTOS -->
+      <div class="view" id="view-gastos">
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-wallet-3-line" style="color: var(--accent);"></i> Gastos operativos</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+              <input type="date" class="form-input" id="gastosDesde" style="width: auto;" onchange="cargarGastos()">
+              <input type="date" class="form-input" id="gastosHasta" style="width: auto;" onchange="cargarGastos()">
+              <select class="form-select" id="gastosCategoriaFiltro" style="width: auto; min-width: 150px;" onchange="cargarGastos()">
+                <option value="">Todas las categorías</option>
+              </select>
+              <button class="btn btn-success" onclick="abrirModalGasto()"><i class="ri-add-line"></i> Nuevo gasto</button>
+            </div>
+          </div>
+          <div class="stats-grid" id="gastosResumen" style="padding: 22px 28px 6px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3><i class="ri-file-list-3-line" style="color: var(--info);"></i> Historial de gastos</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th>Método</th><th>Monto</th><th>Registró</th><th style="text-align:right;">Acciones</th></tr></thead>
+              <tbody id="tablaGastos"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLIENTES -->
+      <div class="view" id="view-clientes">
+        <div class="card">
+        <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-hand-coin-line" style="color: var(--accent);"></i> Clientes autorizados y cuentas fiadas</h3>
+            <button class="btn btn-ghost" id="btnNuevoClienteFiado" onclick="abrirModalCliente()"><i class="ri-user-add-line"></i> Nuevo cliente</button>
+          </div>
+          <div class="notice" style="margin:0 20px 16px;"><i class="ri-shield-check-line"></i><span>Solo los clientes autorizados por el administrador pueden comprar fiado. Los cajeros pueden consultar saldos y registrar abonos, pero no crear, editar ni eliminar clientes.</span></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Cliente</th><th>Teléfono</th><th>Dirección</th><th>Puede fiarse</th><th>Saldo</th><th style="text-align:right;">Acciones</th></tr></thead>
+              <tbody id="tablaClientes"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUCURSALES Y BODEGAS -->
+      <div class="view" id="view-sucursales">
+        <div class="notice" id="sucursalAviso" style="margin: 0 0 16px;"><i class="ri-information-line"></i><span>Este módulo está disponible solo en el plan Premium. Define sucursales, bodegas y transferencias; el stock se controla por bodega y el inventario general se mantiene sincronizado.</span></div>
+        <div class="dashboard-grid" id="sucursalFormGrid" style="grid-template-columns: repeat(auto-fit,minmax(320px,1fr));">
+          <div class="card">
+            <div class="card-header"><h3><i class="ri-warehouse-line" style="color:var(--info);"></i> Nueva bodega</h3></div>
+            <div style="padding:18px 22px;display:grid;gap:10px;">
+              <select class="form-select" id="bodegaSucursal"></select>
+              <input class="form-input" id="bodegaNombre" placeholder="Nombre de la bodega">
+              <input class="form-input" id="bodegaCodigo" placeholder="Código (opcional)">
+              <input class="form-input" id="bodegaTipo" placeholder="Tipo (general, principal, frío...)">
+              <button class="btn btn-primary" onclick="guardarBodegaDesdeUI()"><i class="ri-add-line"></i> Guardar bodega</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <h3><i class="ri-list-check-2" style="color:var(--success);"></i> Sucursales registradas</h3>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="badge badge-info" id="sucursalLimiteBadge"></span>
+              <button class="btn btn-primary" id="btnRegistrarSucursal" onclick="abrirSucursalModal()"><i class="ri-add-line"></i> Registrar sucursal</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Sucursal</th><th>Asociada a</th><th>Ciudad</th><th>Contacto</th><th>Bodegas</th><th>Estado</th><th style="text-align:right;">Acciones</th></tr></thead>
+              <tbody id="tablaSucursales"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><h3><i class="ri-warehouse-line" style="color:var(--info);"></i> Bodegas registradas</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Sucursal</th><th>Bodega</th><th>Tipo</th><th>Unidades</th><th>Estado</th><th style="text-align:right;">Acciones</th></tr></thead>
+              <tbody id="tablaBodegas"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" id="transferenciaCard" style="margin-top:16px;">
+          <div class="card-header"><h3><i class="ri-arrow-left-right-line" style="color:var(--warning);"></i> Transferir stock entre bodegas</h3></div>
+          <div style="padding:18px 22px;display:grid;gap:12px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+              <select class="form-select" id="transferenciaOrigen" onchange="actualizarProductosTransferencia()"></select>
+              <select class="form-select" id="transferenciaDestino"></select>
+              <input class="form-input" id="transferenciaMotivo" placeholder="Motivo (opcional)">
+            </div>
+            <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:10px;align-items:center;">
+              <select class="form-select" id="transferenciaProducto"></select>
+              <input class="form-input" id="transferenciaCantidad" type="number" min="0.01" step="0.01" placeholder="Cantidad">
+              <button class="btn btn-ghost" onclick="agregarItemTransferenciaDesdeUI()"><i class="ri-add-line"></i> Agregar</button>
+            </div>
+            <div class="table-container">
+              <table class="table">
+                <thead><tr><th>Producto</th><th>Cantidad</th><th style="text-align:right;">Acciones</th></tr></thead>
+                <tbody id="tablaItemsTransferencia"></tbody>
+              </table>
+            </div>
+            <button class="btn btn-primary" onclick="registrarTransferenciaDesdeUI()"><i class="ri-check-line"></i> Registrar transferencia</button>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><h3><i class="ri-history-line" style="color:var(--accent);"></i> Historial de transferencias</h3><button class="btn btn-ghost" onclick="cargarTransferenciasTabla()"><i class="ri-refresh-line"></i> Actualizar</button></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Folio</th><th>Fecha</th><th>Origen</th><th>Destino</th><th>Productos</th><th>Usuario</th></tr></thead>
+              <tbody id="tablaTransferencias"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUDITORÍA -->
+      <div class="view" id="view-auditoria">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-shield-check-line" style="color: var(--accent);"></i> Auditoría de acciones</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+              <input type="date" class="form-input" id="auditDesde" style="width: auto;" onchange="cargarAuditoria()">
+              <input type="date" class="form-input" id="auditHasta" style="width: auto;" onchange="cargarAuditoria()">
+              <div class="search-box" style="min-width: 220px;">
+                <i class="ri-search-line"></i>
+                <input type="text" id="auditBuscar" placeholder="Buscar usuario, acción o detalle" oninput="programarBusquedaAuditoria()">
+              </div>
+              <button class="btn btn-ghost" onclick="cargarAuditoria()"><i class="ri-refresh-line"></i> Actualizar</button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Fecha</th><th>Acción</th><th>Usuario</th><th>Entidad</th><th>Detalle</th></tr></thead>
+              <tbody id="tablaAuditoria"></tbody>
+            </table>
+          </div>
+          <div id="masAuditoriaWrap" style="display:none; text-align:center; padding: 14px;">
+            <button class="btn btn-ghost" id="btnMasAuditoria" onclick="cargarMasAuditoria()"><i class="ri-add-line"></i> Cargar más registros</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORTES -->
+      <div class="view" id="view-reportes">
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-calendar-2-line" style="color: var(--accent);"></i> Rango del reporte</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+              <select class="form-select" id="repTipo" style="width:auto;" aria-label="Tipo de reporte PDF" onchange="cargarReportes()">
+                <option value="ventas">Ventas</option><option value="inventario">Inventario</option><option value="fiados">Fiados y saldos</option><option value="compras">Compras</option><option value="gastos">Gastos operativos</option><option value="caja">Turnos de caja</option><option value="comisiones">Comisiones y servicio</option><option value="auditoria">Auditoría</option>
+              </select>
+              <select class="form-select" id="repPeriodo" style="width:auto;" onchange="seleccionarPeriodoReporte(this.value)" aria-label="Periodo del reporte">
+                <option value="hoy">Hoy</option><option value="7dias">Últimos 7 días</option><option value="mes">Este mes</option><option value="ano">Este año</option><option value="personalizado">Fechas específicas</option>
+              </select>
+              <input type="date" class="form-input" id="repDesde" style="width: auto;" onchange="cargarReportes()">
+              <input type="date" class="form-input" id="repHasta" style="width: auto;" onchange="cargarReportes()">
+              <button class="btn btn-ghost" id="repCsvBtn" onclick="exportarReporte('csv')"><i class="ri-file-excel-2-line"></i> Exportar Excel/CSV</button>
+              <button class="btn btn-ghost" onclick="exportarReporte('pdf')"><i class="ri-file-pdf-line"></i> Exportar PDF</button>
+            </div>
+          </div>
+          <div class="stats-grid" id="repResumen" style="padding: 22px 28px 6px;"></div>
+        </div>
+        <div class="card" style="margin:24px 0;" id="repComparativoCard">
+          <div class="card-header"><h3><i class="ri-arrow-up-down-line" style="color:var(--info);"></i> Comparativo con periodo anterior</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Indicador</th><th>Periodo actual</th><th>Periodo anterior</th><th>Variación</th></tr></thead>
+              <tbody id="repTablaComparativo"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin:24px 0;">
+          <div class="card-header"><h3><i class="ri-wallet-3-line" style="color:var(--warning);"></i> Gastos por categoría</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Categoría</th><th>Registros</th><th>Total</th></tr></thead>
+              <tbody id="repTablaGastos"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin:24px 0;">
+          <div class="card-header"><h3><i class="ri-line-chart-line" style="color:var(--accent);"></i> Tendencia diaria de ventas</h3></div>
+          <div style="padding:20px 24px;"><div style="display:flex;gap:16px;margin-bottom:10px;font-size:12px;color:var(--text-secondary);"><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);"></i> Ventas</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--success);"></i> Utilidad estimada</span></div><canvas id="repGraficaVentas" style="width:100%;height:240px;" aria-label="Gráfica lineal diaria de ventas y utilidad"></canvas></div>
+        </div>
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header"><h3><i class="ri-pulse-line" style="color:var(--info);"></i> Cantidad de ventas por día</h3></div>
+          <div style="padding:20px 24px;"><canvas id="repGraficaCantidad" style="width:100%;height:210px;" aria-label="Gráfica lineal de cantidad de ventas por día"></canvas></div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="ri-shopping-cart-line"></i></div>
+            <div class="stat-label">Ventas del Día</div>
+            <div class="stat-value" id="rVentasHoy">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="ri-money-dollar-circle-line"></i></div>
+            <div class="stat-label">Total Vendido Hoy</div>
+            <div class="stat-value" id="rTotalHoy">$0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon purple"><i class="ri-box-3-line"></i></div>
+            <div class="stat-label">Productos Activos</div>
+            <div class="stat-value" id="rProductos">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange"><i class="ri-alert-line"></i></div>
+            <div class="stat-label">Stock Bajo</div>
+            <div class="stat-value" id="rStockBajo">0</div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header">
+            <h3><i class="ri-pie-chart-line" style="color: var(--accent);"></i> Ventas por Tipo (Hoy)</h3>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 24px 28px;">
+            <div style="background: rgba(245, 158, 11, 0.10); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: 12px; padding: 18px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <span style="font-size: 13px; color: var(--text-secondary); font-weight: 600;">Ventas por Mesa</span>
+                <span class="badge badge-warning"><i class="ri-table-line"></i> <span id="rMesaCantidad">0</span></span>
+              </div>
+              <div style="font-size: 28px; font-weight: 700; color: var(--warning); margin-top: 10px;" id="rMesaTotal">$0.00</div>
+            </div>
+            <div style="background: rgba(59, 130, 246, 0.10); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 12px; padding: 18px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <span style="font-size: 13px; color: var(--text-secondary); font-weight: 600;">Ventas Particulares</span>
+                <span class="badge badge-info"><i class="ri-user-line"></i> <span id="rParticularCantidad">0</span></span>
+              </div>
+              <div style="font-size: 28px; font-weight: 700; color: var(--info); margin-top: 10px;" id="rParticularTotal">$0.00</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header"><h3><i class="ri-user-star-line" style="color: var(--info);"></i> Ventas por cajero</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Cajero</th><th>Ventas</th><th>Total</th><th>Utilidad</th></tr></thead>
+              <tbody id="repTablaCajeros"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header"><h3><i class="ri-bank-card-line" style="color: var(--success);"></i> Ventas por método de pago</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Método</th><th>Ventas</th><th>Total</th><th>Utilidad</th></tr></thead>
+              <tbody id="repTablaMetodos"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header"><h3><i class="ri-calendar-line" style="color: var(--warning);"></i> Ventas por día</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Día</th><th>Ventas</th><th>Total</th><th>Utilidad</th></tr></thead>
+              <tbody id="repTablaDias"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header"><h3><i class="ri-trophy-line" style="color: var(--accent);"></i> Productos más vendidos</h3></div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Producto</th><th>Cantidad</th><th>Total</th><th>Utilidad</th></tr></thead>
+              <tbody id="repTablaTop"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-database-2-line" style="color: var(--accent);"></i> Valor Total de Inventario</h3>
+          </div>
+          <div style="padding: 40px; text-align: center;">
+            <div style="font-size: 48px; font-weight: 700; color: var(--success); letter-spacing: -1px;" id="rValorInventario">$0.00</div>
+            <div style="color: var(--text-tertiary); margin-top: 8px; font-size: 13px;">Valor calculado al costo de compra</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMISIONES -->
+      <div class="view" id="view-comisiones">
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 12px;">
+            <h3><i class="ri-hand-coin-line" style="color: var(--accent);"></i> Comisiones y servicio</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+              <input type="date" class="form-input" id="comisionesDesde" style="width: auto;" onchange="cargarComisiones()">
+              <input type="date" class="form-input" id="comisionesHasta" style="width: auto;" onchange="cargarComisiones()">
+              <select class="form-select" id="comisionesMesero" style="width: auto; min-width: 170px;" onchange="cargarComisiones()">
+                <option value="">Todos los meseros</option>
+              </select>
+              <button class="btn btn-ghost" onclick="cargarComisiones()"><i class="ri-refresh-line"></i> Actualizar</button>
+            </div>
+          </div>
+          <div class="stats-grid" id="comisionesResumen" style="padding: 22px 28px 6px;"></div>
+        </div>
+        <div class="card" style="margin-bottom: 24px;">
+          <div class="card-header">
+            <h3><i class="ri-group-line" style="color: var(--accent);"></i> Resumen por mesero</h3>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Mesero</th><th>Ventas</th><th>Base</th><th>Comisión</th><th>Servicio</th><th>Total cobrado</th></tr></thead>
+              <tbody id="tablaResumenComisiones"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="ri-file-list-3-line" style="color: var(--info);"></i> Detalle de ventas con mesero</h3>
+          </div>
+          <div class="table-container">
+            <table class="table">
+              <thead><tr><th>Fecha</th><th>Folio</th><th>Mesero</th><th>Mesa</th><th>Base</th><th>Comisión</th><th>Servicio</th><th>Total</th></tr></thead>
+              <tbody id="tablaComisiones"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODALES -->
+  <div class="modal" id="modalProducto">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i class="ri-box-3-line" style="color: var(--accent);"></i> <span id="modalProdTitle">Nuevo Producto</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalProducto')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="prodId">
+        <div class="form-group">
+          <label>Código de Barras / SKU</label>
+          <input type="text" class="form-input" id="prodCodigo" maxlength="60" placeholder="Opcional">
+        </div>
+        <div class="form-group">
+          <label>Nombre del Producto *</label>
+          <input type="text" class="form-input" id="prodNombre" maxlength="120" placeholder="Ej: Ron Bacardí 750ml">
+        </div>
+        <div class="form-group">
+          <label>Categoría</label>
+          <select class="form-select" id="prodCategoria"></select>
+        </div>
+        <div class="form-group">
+          <label>Imagen del producto</label>
+          <input type="hidden" id="prodImagenData">
+          <input type="file" id="prodImagenArchivo" accept="image/*" style="display:none" onchange="procesarImagenProducto(event)">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <img id="prodImagenPreview" alt="Vista previa del producto" style="display:none;width:76px;height:76px;object-fit:contain;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.05)">
+            <button type="button" class="btn btn-ghost" onclick="document.getElementById('prodImagenArchivo').click()"><i class="ri-image-add-line"></i> Elegir imagen</button>
+            <button type="button" class="btn btn-ghost" onclick="quitarImagenProducto()"><i class="ri-delete-bin-line"></i> Quitar imagen</button>
+          </div>
+          <small class="form-hint">Se aceptan formatos de imagen comunes; la aplicación los optimiza antes de guardar.</small>
+          <div id="prodImagenEstado" class="form-hint" aria-live="polite"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Precio de Compra</label>
+            <input type="number" class="form-input" id="prodCompra" min="0" step="0.01" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label>Precio de Venta (sin IVA) *</label>
+            <input type="number" class="form-input" id="prodVenta" min="0" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Stock Inicial</label>
+            <input type="number" class="form-input" id="prodStock" min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Stock Mínimo</label>
+            <input type="number" class="form-input" id="prodMin" min="0" value="5">
+          </div>
+          <div class="form-group">
+            <label>Fecha de vencimiento *</label>
+            <input type="date" class="form-input" id="prodVencimiento">
+            <small class="form-hint" id="prodVencimientoHint">Te avisaremos cuando el producto esté próximo a vencer.</small>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalProducto')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarProducto()"><i class="ri-save-line"></i> Guardar Producto</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCategoria">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header">
+        <h3 id="catModalTitle"><i class="ri-price-tag-3-line" style="color: var(--accent);"></i> Nueva Categoría</h3>
+        <button class="modal-close" onclick="cerrarModal('modalCategoria')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="catId">
+        <div class="form-group">
+          <label>Nombre de la Categoría *</label>
+          <input type="text" class="form-input" id="catNombre" maxlength="60" placeholder="Ej: Licores Premium">
+        </div>
+        <div class="form-group">
+          <label>Descripción</label>
+          <input type="text" class="form-input" id="catDesc" placeholder="Opcional">
+        </div>
+        <div class="form-group">
+          <label>IVA aplicable</label>
+          <select class="form-select" id="catIva"></select>
+          <small class="form-hint">Las tasas se registran en el panel ROOT, módulo IVA.</small>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalCategoria')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarCategoria()"><i class="ri-save-line"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalSucursal">
+    <div class="modal-content" style="width: 620px;">
+      <div class="modal-header">
+        <h3><i class="ri-store-3-line" style="color: var(--accent);"></i> <span id="sucModalTitulo">Registrar Sucursal</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalSucursal')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="msId">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nombre de la sucursal *</label>
+            <input type="text" class="form-input" id="msNombre" placeholder="Nombre de la sucursal">
+          </div>
+          <div class="form-group">
+            <label>Código</label>
+            <input type="text" class="form-input" id="msCodigo" placeholder="Opcional">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Razón social</label>
+            <input type="text" class="form-input" id="msRazonSocial" placeholder="Opcional">
+          </div>
+          <div class="form-group">
+            <label>Propietario</label>
+            <input type="text" class="form-input" id="msPropietario" placeholder="Opcional">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Dirección</label>
+            <input type="text" class="form-input" id="msDireccion" placeholder="Opcional">
+          </div>
+          <div class="form-group">
+            <label>Ciudad</label>
+            <input type="text" class="form-input" id="msCiudad" placeholder="Opcional">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Teléfono</label>
+            <input type="text" class="form-input" id="msTelefono" placeholder="Opcional">
+          </div>
+          <div class="form-group">
+            <label>WhatsApp</label>
+            <input type="text" class="form-input" id="msWhatsapp" placeholder="Opcional">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Correo</label>
+            <input type="text" class="form-input" id="msCorreo" placeholder="Opcional">
+          </div>
+          <div class="form-group">
+            <label>RFC</label>
+            <input type="text" class="form-input" id="msRfc" placeholder="Opcional">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalSucursal')">Cancelar</button>
+        <button class="btn btn-success" id="sucModalGuardar" onclick="guardarSucursalModalUI()"><i class="ri-add-line"></i> Registrar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalClaveSucursal">
+    <div class="modal-content" style="width: 460px;">
+      <div class="modal-header">
+        <h3><i class="ri-key-2-line" style="color: var(--accent);"></i> Clave maestra de <span id="csNombre">sucursal</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalClaveSucursal')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="csSucursalId">
+        <div class="form-group">
+          <label>Clave actual</label>
+          <input type="text" class="form-input" id="csActual" readonly placeholder="Sin configurar">
+          <small class="form-hint">La sucursal principal puede ver y restablecer la clave de cada sucursal. Cada sucursal debe tener una clave diferente.</small>
+        </div>
+        <div class="form-group">
+          <label>Nueva clave maestra *</label>
+          <input type="password" class="form-input" id="csNueva" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label>Confirmar clave *</label>
+          <input type="password" class="form-input" id="csConfirmar" placeholder="Repite la clave" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" style="color:var(--danger);" onclick="quitarClaveSucursal()"><i class="ri-delete-bin-line"></i> Quitar</button>
+        <button class="btn btn-ghost" onclick="cerrarModal('modalClaveSucursal')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarClaveSucursal()"><i class="ri-save-line"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalUsuario">
+    <div class="modal-content" style="width: 560px;">
+      <div class="modal-header">
+        <h3><i class="ri-user-add-line" style="color: var(--accent);"></i> <span id="modalUsuarioTitle">Nuevo Usuario</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalUsuario')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="usrId">
+        <div class="form-group">
+          <label>Nombre de Usuario *</label>
+          <input type="text" class="form-input" id="usrUser" placeholder="usuario.login">
+        </div>
+        <div class="form-group">
+          <label>Nombre Completo</label>
+          <input type="text" class="form-input" id="usrNombre" placeholder="Nombre y Apellido">
+        </div>
+        <div class="form-group" id="usrSucursalGroup">
+          <label>Sucursal asignada</label>
+          <select class="form-select" id="usrSucursal"></select>
+          <small class="form-hint">Cada sucursal registra sus propios usuarios; la sucursal principal puede gestionar todas.</small>
+        </div>
+        <div class="form-group" id="usrPassGroup">
+          <label id="usrPassLabel">Contraseña *</label>
+          <input type="password" class="form-input" id="usrPass" placeholder="Mínimo 4 caracteres" autocomplete="new-password">
+          <small class="form-hint" id="usrPassHint">Mínimo 4 caracteres. El usuario la usará para iniciar sesión.</small>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Rol de Usuario</label>
+            <select class="form-select" id="usrRol" onchange="actualizarModulosPorRol()"><option value="cajero">Cajero</option><option value="admin">Administrador</option></select>
+          </div>
+          <div class="form-group">
+            <label>Estado</label>
+            <select class="form-select" id="usrEstado"><option value="1">Activo</option><option value="0">Inactivo (sin acceso)</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Módulos permitidos</label>
+          <div class="module-grid" id="usrModulos"></div>
+          <small class="form-hint" id="usrModulosHint">Selecciona los módulos disponibles. Punto de Venta requiere Caja y turnos.</small>
+        </div>
+        <div class="notice" id="usrAdminNotice" style="display: none;">
+          <i class="ri-shield-keyhole-line"></i>
+          <span>Los usuarios del negocio pueden usar todos los módulos operativos. Usuarios, Configuración y Auditoría son exclusivos del administrador.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalUsuario')">Cancelar</button>
+        <button class="btn btn-success" id="usrGuardarBtn" onclick="guardarUsuario()"><i class="ri-user-follow-line"></i> Crear Usuario</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalMesa">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header">
+        <h3><i class="ri-table-line" style="color: var(--accent);"></i> <span id="modalMesaTitle">Nueva Mesa</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalMesa')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mesaId">
+        <div class="form-group">
+          <label>Nombre o Número de Mesa *</label>
+          <input type="text" class="form-input" id="mesaNombre" placeholder="Ej: Mesa 7">
+        </div>
+        <div class="form-group">
+          <label>Zona</label>
+          <input type="text" class="form-input" id="mesaZona" placeholder="Ej: Terraza" value="Salón principal">
+        </div>
+        <div class="form-group">
+          <label>Capacidad (personas)</label>
+          <input type="number" class="form-input" id="mesaCapacidad" min="1" value="4">
+        </div>
+        <div class="form-group">
+          <label>Mesero que atiende</label>
+          <select class="form-select" id="mesaMeseroId">
+            <option value="">Sin mesero asignado</option>
+          </select>
+          <div style="font-size: 12px; color: var(--text-tertiary); margin-top: 6px;">Registra meseros en el módulo Meseros para asignar comisiones.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalMesa')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarMesa()"><i class="ri-save-line"></i> Guardar Mesa</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalMesero">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header">
+        <h3><i class="ri-user-star-line" style="color: var(--accent);"></i> <span id="meseroModalTitle">Nuevo Mesero</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalMesero')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="meseroId">
+        <div class="form-group">
+          <label>Nombre completo *</label>
+          <input type="text" class="form-input" id="meseroNombre" maxlength="120" placeholder="Ej: Juan Pérez">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Cédula</label>
+            <input type="text" class="form-input" id="meseroCedula" maxlength="30" placeholder="Opcional">
+          </div>
+          <div class="form-group">
+            <label>Celular</label>
+            <input type="text" class="form-input" id="meseroCelular" maxlength="30" placeholder="Opcional">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Comisión por venta (%)</label>
+          <input type="number" class="form-input" id="meseroComision" min="0" max="100" step="0.01" value="0">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalMesero')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarMesero()"><i class="ri-save-line"></i> Guardar Mesero</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCobro">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header">
+        <h3><i class="ri-bank-card-line" style="color: var(--success);"></i> Finalizar Venta</h3>
+        <button class="modal-close" onclick="cerrarModal('modalCobro')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div style="text-align: center; padding: 20px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, transparent 100%); border-radius: 12px; margin-bottom: 24px; border: 1px solid rgba(16, 185, 129, 0.2);">
+          <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 8px;">Total a Pagar</div>
+          <div style="font-size: 48px; font-weight: 700; color: var(--success); letter-spacing: -1px;" id="cobroTotal">$0.00</div>
+          <div id="cobroDesglose" style="color: var(--text-tertiary); font-size: 12px; margin-top: 6px;">Subtotal $0.00</div>
+        </div>
+        <div class="change-box" id="cobroModo" style="display: flex; align-items: center; gap: 9px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; font-size: 12.5px; color: var(--text-secondary);"></div>
+        <div class="form-group" id="cobroClienteWrap" style="display:none;">
+          <label>Cliente</label>
+          <div style="display: flex; gap: 8px;">
+            <select class="form-select" id="cobroCliente" style="flex: 1;"><option value="">Público General</option></select>
+            <button type="button" class="btn btn-ghost" id="btnClienteDesdeCobro" onclick="abrirModalCliente()" title="Registrar cliente"><i class="ri-user-add-line"></i></button>
+          </div>
+          <small id="cobroClienteFiadoResumen" class="form-hint" style="display:none;"></small>
+        </div>
+        <div class="form-group" id="cobroMetodoWrap" style="display:none;">
+          <label>Medio de pago</label>
+          <select class="form-select" id="cobroMetodo"></select>
+        </div>
+        <div class="form-group" id="cobroMeseroWrap" style="display: none;">
+          <label>Mesero</label>
+          <select class="form-select" id="cobroMesero">
+            <option value="">Sin mesero asignado</option>
+          </select>
+        </div>
+        <div class="form-group" id="cobroServicioWrap" style="display:none;">
+          <label>Incluir servicio</label>
+          <select class="form-select" id="cobroServicio" onchange="calcularCambio()">
+            <option value="no">No</option>
+            <option value="si">Sí (10% del consumo)</option>
+          </select>
+          <div style="font-size: 12px; color: var(--text-tertiary); margin-top: 6px;">Si eliges Sí se suma el 10% de lo consumido. No aplica para ventas fiadas.</div>
+        </div>
+        <div class="form-group" id="cobroPagaWrap" style="display:none;">
+          <label>Paga Con</label>
+          <input type="number" class="form-input" id="cobroPaga" step="0.01" placeholder="0.00" oninput="calcularCambio()">
+        </div>
+        <div id="cobroFiadoAviso" style="display: none; align-items: flex-start; gap: 9px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(245,158,11,0.3); background: rgba(245,158,11,0.08); color: #fbbf24; font-size: 12px; line-height: 1.5; margin-bottom: 16px;">
+          <i class="ri-hand-coin-line"></i>
+          <span>La venta quedará como fiado a nombre del cliente seleccionado. El saldo se puede cobrar después desde Clientes y fiados.</span>
+        </div>
+        <div class="change-box" style="padding: 16px; border-radius: 12px; text-align: center; border: 1px solid var(--border);">
+          <div style="color: var(--text-secondary); font-size: 12px; margin-bottom: 6px;">Cambio</div>
+          <div style="font-size: 32px; font-weight: 700;" id="cobroCambio">$0.00</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalCobro')">Cancelar</button>
+        <button class="btn btn-success" id="confirmarVentaBtn" onclick="finalizarVenta()"><i class="ri-check-line"></i> Confirmar Venta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalMetodoPago">
+    <div class="modal-content" style="width: 460px;">
+      <div class="modal-header">
+        <h3><i class="ri-wallet-3-line" style="color: var(--accent);"></i> <span id="modalMetodoTitle">Nuevo Método de Pago</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalMetodoPago')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="metodoPagoId">
+        <div class="form-group">
+          <label>Nombre del Método *</label>
+          <input type="text" class="form-input" id="metodoPagoNombre" maxlength="40" placeholder="Ej: PayPal, Vale, Pago QR..." oninput="actualizarPreviewMetodoPago()">
+        </div>
+        <div class="form-group">
+          <label>Icono</label>
+          <select class="form-select" id="metodoPagoIcono" onchange="actualizarPreviewMetodoPago()">
+            <option value="ri-wallet-3-line">Billetera</option>
+            <option value="ri-money-dollar-circle-line">Efectivo</option>
+            <option value="ri-bank-card-line">Tarjeta</option>
+            <option value="ri-bank-line">Transferencia</option>
+            <option value="ri-qr-code-line">Código QR</option>
+            <option value="ri-smartphone-line">Pago móvil</option>
+            <option value="ri-coins-line">Monedas</option>
+            <option value="ri-gift-line">Vales</option>
+          </select>
+        </div>
+        <div class="method-preview-modal">
+          <div class="method-icon"><i class="ri-wallet-3-line" id="metodoPagoPreviewIcon"></i></div>
+          <div>
+            <div class="method-preview-name" id="metodoPagoPreviewName">Nuevo método</div>
+            <div class="method-preview-hint">Así aparecerá en tu configuración</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalMetodoPago')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarMetodoPago()"><i class="ri-save-line"></i> Guardar Método</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalFactura">
+    <div class="modal-content" style="width: 780px;">
+      <div class="modal-header">
+        <h3><i class="ri-bill-line" style="color: var(--accent);"></i> <span id="facturaTitulo">Comprobante</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalFactura')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div id="facturaVista"></div>
+        <div id="facturaEdicion" style="display: none;">
+          <div class="form-row">
+            <div class="form-group"><label>Cliente</label><input type="text" class="form-input" id="facturaCliente" maxlength="80"></div>
+            <div class="form-group"><label>Tipo / Mesa</label><input type="text" class="form-input" id="facturaTipo" disabled></div>
+          </div>
+          <div class="table-container" style="border: 1px solid var(--border); border-radius: 12px; overflow: hidden;">
+            <table class="table" style="font-size: 13px;">
+              <thead><tr><th>Producto</th><th style="text-align: center;">Cantidad</th><th style="text-align: right;">Precio</th><th style="text-align: right;">Importe</th><th></th></tr></thead>
+              <tbody id="facturaItems"></tbody>
+            </table>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: flex-end;">
+            <div class="form-group" style="flex: 1; min-width: 220px; margin-bottom: 0;">
+              <label>Agregar producto</label>
+              <select class="form-select" id="facturaAddProducto"></select>
+            </div>
+            <div class="form-group" style="width: 110px; margin-bottom: 0;">
+              <label>Cantidad</label>
+              <input type="number" min="1" class="form-input" id="facturaAddCantidad" value="1">
+            </div>
+            <button class="btn btn-primary" onclick="agregarProductoFactura()"><i class="ri-add-line"></i> Agregar</button>
+          </div>
+          <div style="display: flex; gap: 10px; align-items: flex-start; background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.25); border-radius: 11px; padding: 13px 15px; color: #a5b4fc; font-size: 12px; line-height: 1.5; margin-top: 14px;">
+            <i class="ri-information-line"></i>
+            <span>Al guardar se devuelven al inventario los productos retirados y se descuentan los agregados. Los precios se conservan como en el comprobante original.</span>
+          </div>
+          <div id="facturaTotales" style="margin-top: 14px; background: rgba(15,16,38,0.45); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;"></div>
+        </div>
+      </div>
+      <div class="modal-footer" id="facturaFooterVista">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalFactura')">Cerrar</button>
+        <button class="btn btn-ghost" onclick="imprimirFacturaActual()"><i class="ri-printer-line"></i> Imprimir</button>
+        <button class="btn btn-ghost" onclick="pdfFacturaActual()"><i class="ri-file-pdf-line"></i> Guardar PDF</button>
+        <button class="btn btn-ghost" onclick="abrirModalDevolucionFactura()"><i class="ri-arrow-go-back-line"></i> Devolución</button>
+        <button class="btn btn-primary" data-accion-editar-fiado onclick="editarFacturaActual()"><i class="ri-edit-line"></i> Editar comprobante</button>
+        <button class="btn" data-accion-editar-fiado style="background: linear-gradient(135deg, #f87171, #dc2626); color: #fff;" onclick="eliminarFacturaActual()"><i class="ri-delete-bin-line"></i> Eliminar</button>
+      </div>
+      <div class="modal-footer" id="facturaFooterEdicion" style="display: none;">
+        <button class="btn btn-ghost" onclick="cancelarEdicionFactura()">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarFacturaEditada()"><i class="ri-save-2-line"></i> Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalClaveMaestra">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header">
+        <h3><i class="ri-lock-password-line" style="color: var(--warning);"></i> <span id="claveMaestraTitulo">Contraseña maestra</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalClaveMaestra')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <p id="claveMaestraTexto" style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-bottom: 18px;">Escribe la clave maestra asignada por ROOT a un administrador para continuar.</p>
+        <div class="form-group">
+          <label>Contraseña maestra</label>
+          <input type="password" class="form-input" id="claveMaestraInput" autocomplete="off" onkeydown="if(event.key==='Enter') confirmarClaveMaestra()">
+        </div>
+        <div id="claveMaestraError" style="display: none; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); border-radius: 10px; padding: 11px 13px; color: #f87171; font-size: 12px; margin-bottom: 14px;"></div>
+        <div style="display: flex; gap: 10px; align-items: flex-start; background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); border-radius: 11px; padding: 13px 15px; color: #fbbf24; font-size: 12px; line-height: 1.5;">
+          <i class="ri-shield-keyhole-line"></i>
+          <span>Solo el dueño del negocio puede modificar o eliminar comprobantes. La contraseña maestra se define en Configuración.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalClaveMaestra')">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmarClaveMaestra()"><i class="ri-arrow-right-line"></i> Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCajaAbrir">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header">
+        <h3><i class="ri-lock-unlock-line" style="color: var(--success);"></i> Abrir caja</h3>
+        <button class="modal-close" onclick="cerrarModal('modalCajaAbrir')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-bottom: 18px;">Escribe el efectivo con el que inicias el turno. Se usará para calcular el efectivo esperado al cerrar.</p>
+        <div class="form-group">
+          <label>Base inicial en efectivo *</label>
+          <input type="text" inputmode="decimal" autocomplete="off" class="form-input" id="cajaBase" placeholder="0,00" aria-label="Base inicial en efectivo" style="pointer-events:auto;user-select:text;-webkit-user-select:text;position:relative;z-index:1001" onkeydown="if(event.key==='Enter') guardarAbrirCaja()">
+        </div>
+        <div class="form-group">
+          <label>Contraseña secreta del administrador *</label>
+          <input type="password" class="form-input" id="cajaClaveMaestraAbrir" placeholder="Confirma la apertura de caja" autocomplete="current-password" onkeydown="if(event.key==='Enter') guardarAbrirCaja()">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalCajaAbrir')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarAbrirCaja()"><i class="ri-lock-unlock-line"></i> Abrir caja</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCajaCerrar">
+    <div class="modal-content" style="width: 480px;">
+      <div class="modal-header">
+        <h3><i class="ri-lock-line" style="color: var(--danger);"></i> Cerrar caja y arqueo</h3>
+        <button class="modal-close" onclick="cerrarModal('modalCajaCerrar')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div id="cajaCerrarResumen" style="background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; font-size: 13px;"></div>
+        <div class="form-group">
+          <label>Efectivo contado físicamente *</label>
+          <input type="number" class="form-input" id="cajaContado" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Notas del cierre</label>
+          <input type="text" class="form-input" id="cajaNotas" placeholder="Opcional">
+        </div>
+        <div class="form-group">
+          <label>Contraseña maestra del administrador *</label>
+          <input type="password" class="form-input" id="cajaClaveMaestra" placeholder="Confirma el cierre de caja" autocomplete="current-password" onkeydown="if(event.key==='Enter') guardarCerrarCaja()">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalCajaCerrar')">Cancelar</button>
+        <button class="btn" style="background: linear-gradient(135deg, #f87171, #dc2626); color: #fff;" onclick="guardarCerrarCaja()"><i class="ri-lock-line"></i> Cerrar caja</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCajaMov">
+    <div class="modal-content" style="width: 430px;">
+      <div class="modal-header">
+        <h3><i class="ri-swap-box-line" style="color: var(--info);"></i> <span id="cajaMovTitle">Movimiento de caja</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalCajaMov')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="cajaMovTipo">
+        <div class="form-group">
+          <label>Monto *</label>
+          <input type="number" class="form-input" id="cajaMovMonto" step="0.01" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label>Motivo *</label>
+          <input type="text" class="form-input" id="cajaMovMotivo" placeholder="Ej: cambio inicial, pago a proveedor...">
+        </div>
+        <div class="form-group">
+          <label>Contraseña maestra del administrador *</label>
+          <input type="password" class="form-input" id="cajaMovClaveMaestra" placeholder="Confirma el movimiento" autocomplete="current-password" onkeydown="if(event.key==='Enter') guardarMovimientoCaja()">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalCajaMov')">Cancelar</button>
+        <button class="btn btn-primary" onclick="guardarMovimientoCaja()"><i class="ri-save-line"></i> Guardar movimiento</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalProveedor">
+    <div class="modal-content" style="width: 480px;">
+      <div class="modal-header">
+        <h3><i class="ri-truck-line" style="color: var(--accent);"></i> <span id="provTitle">Nuevo proveedor</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalProveedor')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="provId">
+        <div class="form-group"><label>Nombre *</label><input type="text" class="form-input" id="provNombre" maxlength="80"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Teléfono</label><input type="text" class="form-input" id="provTelefono" maxlength="30"></div>
+          <div class="form-group"><label>Correo</label><input type="text" class="form-input" id="provCorreo" maxlength="80"></div>
+        </div>
+        <div class="form-group"><label>Dirección</label><input type="text" class="form-input" id="provDireccion" maxlength="120"></div>
+        <div class="form-group"><label>Notas</label><input type="text" class="form-input" id="provNotas" maxlength="160"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalProveedor')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarProveedor()"><i class="ri-save-line"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCompra">
+    <div class="modal-content" style="width: 760px; max-width: 95vw;">
+      <div class="modal-header">
+        <h3><i class="ri-shopping-bag-3-line" style="color: var(--success);"></i> Registrar compra</h3>
+        <button class="modal-close" onclick="cerrarModal('modalCompra')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group"><label>Proveedor *</label><select class="form-select" id="compraProveedor"></select></div>
+          <div class="form-group"><label>Número de comprobante</label><input type="text" class="form-input" id="compraFactura" maxlength="40"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Fecha</label><input type="date" class="form-input" id="compraFecha"></div>
+          <div class="form-group"><label>Forma de pago</label><select class="form-select" id="compraFormaPago"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="credito">Crédito</option></select></div>
+        </div>
+        <div class="form-row" id="destinoCompraWrap" style="display:none;">
+          <div class="form-group"><label>Sucursal</label><select class="form-select" id="compraSucursal" onchange="cargarBodegasCompra()"></select></div>
+          <div class="form-group"><label>Bodega</label><select class="form-select" id="compraBodega"></select></div>
+        </div>
+        <div style="border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 6px 0 16px; background: var(--surface);">
+          <div style="display: grid; grid-template-columns: 2fr 90px 110px 1fr 130px auto; gap: 8px; align-items: end;">
+            <div class="form-group" style="margin:0;"><label>Buscar producto</label><input type="search" class="form-input" id="compraProductoBuscar" list="compraProductosLista" placeholder="Nombre o código" autocomplete="off" oninput="seleccionarProductoCompraPorBusqueda()"><datalist id="compraProductosLista"></datalist><input type="hidden" id="compraProductoId"></div>
+            <div class="form-group" style="margin:0;"><label>Cantidad</label><input type="number" class="form-input" id="compraCantidad" min="0" step="0.01"></div>
+            <div class="form-group" style="margin:0;"><label>Costo unit.</label><input type="number" class="form-input" id="compraCosto" min="0" step="0.01"></div>
+            <div class="form-group" style="margin:0;"><label>Lote</label><input type="text" class="form-input" id="compraLote" maxlength="40"></div>
+            <div class="form-group" style="margin:0;"><label>Vence</label><input type="date" class="form-input" id="compraVencimiento"></div>
+            <button type="button" class="btn btn-primary" style="height: 42px;" onclick="agregarLineaCompra()"><i class="ri-add-line"></i></button>
+          </div>
+        </div>
+        <div class="table-container" style="max-height: 240px; overflow: auto;">
+          <table class="table">
+            <thead><tr><th>Producto</th><th>Cant.</th><th>Costo</th><th>Subtotal</th><th>Lote / Vence</th><th></th></tr></thead>
+            <tbody id="compraLineas"></tbody>
+          </table>
+        </div>
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 14px; font-size: 15px;">
+          <span style="color: var(--text-secondary);">Total compra:</span>
+          <b id="compraTotal" style="font-size: 22px; color: var(--success);">$0.00</b>
+        </div>
+        <div class="form-group" style="margin-top: 14px;"><label>Observaciones</label><input type="text" class="form-input" id="compraObservaciones" maxlength="160"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalCompra')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarCompra()"><i class="ri-save-line"></i> Registrar compra</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalVerCompra">
+    <div class="modal-content" style="width: 640px;">
+      <div class="modal-header">
+        <h3><i class="ri-file-list-2-line" style="color: var(--info);"></i> Detalle de compra</h3>
+        <button class="modal-close" onclick="cerrarModal('modalVerCompra')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body"><div id="verCompraContenido"></div></div>
+      <div class="modal-footer"><button class="btn btn-ghost" onclick="cerrarModal('modalVerCompra')">Cerrar</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCliente">
+    <div class="modal-content" style="width: 480px;">
+      <div class="modal-header">
+        <h3><i class="ri-user-3-line" style="color: var(--accent);"></i> <span id="cliTitle">Nuevo cliente</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalCliente')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="cliId">
+        <div class="form-group"><label>Nombre *</label><input type="text" class="form-input" id="cliNombre" maxlength="80"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Tipo de documento</label><select class="form-select" id="cliTipoDocumento"><option value="">Sin especificar</option><option value="CC">Cédula de ciudadanía</option><option value="CE">Cédula de extranjería</option><option value="NIT">NIT</option><option value="PP">Pasaporte</option><option value="OTRO">Otro</option></select></div>
+          <div class="form-group"><label>Número de documento</label><input type="text" class="form-input" id="cliDocumento" maxlength="30" autocomplete="off"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Teléfono</label><input type="text" class="form-input" id="cliTelefono" maxlength="30"></div>
+          <div class="form-group"><label>Correo</label><input type="text" class="form-input" id="cliCorreo" maxlength="80"></div>
+        </div>
+        <div class="form-group"><label>Dirección</label><input type="text" class="form-input" id="cliDireccion" maxlength="120"></div>
+        <div class="form-group"><label>Notas</label><input type="text" class="form-input" id="cliNotas" maxlength="160"></div>
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;"><input type="checkbox" id="cliPermiteFiado" checked style="margin-top:2px;"><span><b>Autorizar compras fiadas</b><small style="display:block;color:var(--text-tertiary);margin-top:4px;">Si se desmarca, el cliente solo podrá pagar al contado.</small></span></label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalCliente')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarClienteApp()"><i class="ri-save-line"></i> Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalAbono">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header">
+        <h3><i class="ri-hand-coin-line" style="color: var(--success);"></i> Abonar fiado</h3>
+        <button class="modal-close" onclick="cerrarModal('modalAbono')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="abonoClienteId">
+        <div style="padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px;">
+          <div style="font-size: 13px; color: var(--text-secondary);">Cliente</div>
+          <div id="abonoClienteNombre" style="font-weight: 600; font-size: 16px; margin-bottom: 8px;">—</div>
+          <div style="font-size: 12px; color: var(--text-secondary);">Saldo pendiente</div>
+          <div id="abonoSaldo" style="font-weight: 700; font-size: 22px; color: var(--danger);">$0.00</div>
+        </div>
+        <div class="form-group"><label>Monto del abono *</label><input type="number" class="form-input" id="abonoMonto" step="0.01" placeholder="0.00"></div>
+        <div class="form-group"><label>Método</label><select class="form-select" id="abonoMetodo"><option value="Efectivo">Efectivo</option><option value="Transferencia">Transferencia</option><option value="Tarjeta">Tarjeta</option></select></div>
+        <div class="form-group"><label>Nota</label><input type="text" class="form-input" id="abonoNota" maxlength="120"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalAbono')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarAbono()"><i class="ri-check-line"></i> Registrar abono</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalCuentaCliente">
+    <div class="modal-content" style="width: 720px; max-width: 95vw;">
+      <div class="modal-header">
+        <h3><i class="ri-account-box-line" style="color: var(--accent);"></i> Cuenta de <span id="cuentaClienteNombre">Cliente</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalCuentaCliente')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 18px; background: var(--surface);">
+          <div>
+            <div style="font-size: 12px; color: var(--text-secondary);">Saldo pendiente</div>
+            <div id="cuentaClienteSaldo" style="font-size: 26px; font-weight: 700; color: var(--danger);">$0.00</div>
+          </div>
+          <button class="btn btn-success" id="cuentaClienteAbonar"><i class="ri-hand-coin-line"></i> Registrar abono</button>
+        </div>
+        <h4 style="font-size: 13px; margin: 0 0 8px; color: var(--text-secondary);">Fiados</h4>
+        <div class="table-container" style="max-height: 220px; overflow: auto; margin-bottom: 18px;">
+          <table class="table">
+            <thead><tr><th>Folio</th><th>Fecha</th><th>Tipo de pago</th><th>Total</th><th>Pagado</th><th>Saldo</th></tr></thead>
+            <tbody id="cuentaClienteVentas"></tbody>
+          </table>
+        </div>
+        <h4 style="font-size: 13px; margin: 0 0 8px; color: var(--text-secondary);">Abonos</h4>
+        <div class="table-container" style="max-height: 200px; overflow: auto;">
+          <table class="table">
+            <thead><tr><th>Fecha</th><th>Monto</th><th>Método</th><th>Nota</th></tr></thead>
+            <tbody id="cuentaClientePagos"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" onclick="cerrarModal('modalCuentaCliente')">Cerrar</button></div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalGasto">
+    <div class="modal-content" style="width: 480px;">
+      <div class="modal-header">
+        <h3><i class="ri-wallet-3-line" style="color: var(--warning);"></i> <span id="gastoTitle">Nuevo gasto</span></h3>
+        <button class="modal-close" onclick="cerrarModal('modalGasto')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="gastoId">
+        <div class="form-row">
+          <div class="form-group"><label>Fecha</label><input type="date" class="form-input" id="gastoFecha"></div>
+          <div class="form-group"><label>Categoría</label><input type="text" class="form-input" id="gastoCategoria" list="gastosCategoriasLista" maxlength="60" placeholder="Ej: Servicios"><datalist id="gastosCategoriasLista"></datalist></div>
+        </div>
+        <div class="form-group"><label>Descripción *</label><input type="text" class="form-input" id="gastoDescripcion" maxlength="140" placeholder="Detalle del gasto"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Monto *</label><input type="number" class="form-input" id="gastoMonto" step="0.01" min="0" placeholder="0.00"></div>
+          <div class="form-group"><label>Método</label><select class="form-select" id="gastoMetodo"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalGasto')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarGasto()"><i class="ri-save-line"></i> Guardar gasto</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalPagoProveedor">
+    <div class="modal-content" style="width: 460px;">
+      <div class="modal-header">
+        <h3><i class="ri-bank-card-line" style="color: var(--success);"></i> Abonar a proveedor</h3>
+        <button class="modal-close" onclick="cerrarModal('modalPagoProveedor')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pagoProvId">
+        <div style="padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px;">
+          <div style="font-size: 13px; color: var(--text-secondary);">Proveedor</div>
+          <div id="pagoProvNombre" style="font-weight: 600; font-size: 16px; margin-bottom: 8px;">—</div>
+          <div style="font-size: 12px; color: var(--text-secondary);">Saldo pendiente</div>
+          <div id="pagoProvSaldo" style="font-weight: 700; font-size: 22px; color: var(--danger);">$0.00</div>
+        </div>
+        <div class="form-group"><label>Monto del abono *</label><input type="number" class="form-input" id="pagoProvMonto" step="0.01" min="0" placeholder="0.00"></div>
+        <div class="form-group"><label>Método</label><select class="form-select" id="pagoProvMetodo"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div>
+        <div class="form-group"><label>Nota</label><input type="text" class="form-input" id="pagoProvNota" maxlength="120" placeholder="Opcional"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalPagoProveedor')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarPagoProveedor()"><i class="ri-check-line"></i> Registrar abono</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalDevolucion">
+    <div class="modal-content" style="width: 760px; max-width: 95vw;">
+      <div class="modal-header">
+        <h3><i class="ri-arrow-go-back-line" style="color: var(--warning);"></i> Registrar devolución</h3>
+        <button class="modal-close" onclick="cerrarModal('modalDevolucion')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="devolucionVentaId">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; background: var(--surface);">
+          <div>
+            <div style="font-size: 12px; color: var(--text-secondary);">Venta</div>
+            <div id="devolucionFolio" style="font-weight: 700; font-size: 16px;">—</div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 12px; color: var(--text-secondary);">Total a devolver</div>
+            <div id="devolucionTotal" style="font-weight: 700; font-size: 22px; color: var(--warning);">$0.00</div>
+          </div>
+        </div>
+        <div class="table-container" style="max-height: 280px; overflow: auto;">
+          <table class="table">
+            <thead><tr><th>Producto</th><th>Vendido</th><th>Ya devuelto</th><th style="width:120px;">Devolver</th><th>Precio</th><th>Subtotal</th></tr></thead>
+            <tbody id="devolucionItems"></tbody>
+          </table>
+        </div>
+        <div class="form-row" style="margin-top: 14px;">
+          <div class="form-group"><label>Motivo</label><input type="text" class="form-input" id="devolucionMotivo" maxlength="140" placeholder="Motivo de la devolución"></div>
+          <div class="form-group"><label>Reembolso</label><select class="form-select" id="devolucionMetodo"><option value="efectivo">Efectivo (afecta caja)</option><option value="nota_credito">Nota de crédito</option></select></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalDevolucion')">Cancelar</button>
+        <button class="btn btn-success" id="guardarDevolucionBtn" onclick="guardarDevolucion()"><i class="ri-check-line"></i> Registrar devolución</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-update-required" id="modalUpdateRequired">
+    <div class="modal-content" style="width: 520px; border-color: rgba(245, 158, 11, 0.4);">
+      <div class="modal-header">
+        <h3><i class="ri-error-warning-line" style="color: var(--warning);"></i> Actualización obligatoria</h3>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin-bottom: 16px;">El administrador publicó una versión nueva. Debes instalarla para continuar usando el sistema.</p>
+        <div class="upd-req-badge" id="updReqDetalle">Versión —</div>
+        <p id="updReqNotas" style="color: var(--text-secondary); font-size: 13px; line-height: 1.6; margin: 14px 0 0;"></p>
+        <div id="updReqProgressWrap" style="display: none; margin-top: 16px;">
+          <div class="upd-req-track"><div class="upd-req-bar" id="updReqProgressBar"></div></div>
+          <div class="form-hint" id="updReqProgressText"></div>
+        </div>
+        <div id="updReqError" style="display: none; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); border-radius: 10px; padding: 11px 13px; color: #f87171; font-size: 12px; margin-top: 14px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-gold" id="updReqBtn" onclick="actualizarAhoraDesdeAviso()"><i class="ri-download-line"></i> Actualizar ahora</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="modalAtajos">
+    <div class="modal-content" style="width: 470px;">
+      <div class="modal-header">
+        <h3><i class="ri-keyboard-line" style="color: var(--accent);"></i> Atajos de teclado</h3>
+        <button class="modal-close" onclick="cerrarModal('modalAtajos')"><i class="ri-close-line"></i></button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; flex-direction: column; gap: 11px;">
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Cobrar la venta actual</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">F2</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Buscar producto</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">F3</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Cambiar a venta fiada</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">F4</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Nueva venta (vaciar carrito)</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">F6</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Abrir caja / ir a Caja</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">F7</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Historial de ventas</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">F9</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Confirmar el cobro (en "Paga con")</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">Enter</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Cerrar ventana o modal</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">Esc</kbd></div>
+          <div style="display:flex;justify-content:space-between;gap:14px;align-items:center;"><span>Mostrar esta ayuda</span><kbd style="background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;">F1</kbd></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="cerrarModal('modalAtajos')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
