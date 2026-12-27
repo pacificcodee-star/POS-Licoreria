@@ -22,3 +22,26 @@ jobs:
 
       - name: Ejecutar pruebas
         run: npm test
+
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java para el emulador
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar dependencias de pruebas Firebase
+        run: npm install --prefix functions
+
+      - name: Probar reglas multiempresa en Firestore Emulator
+        run: npx --yes firebase-tools@14.2.1 emulators:exec --only firestore --project demo-licorpos-tenant "npm --prefix functions test"
