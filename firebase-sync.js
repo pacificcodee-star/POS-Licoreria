@@ -65,6 +65,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   let cfg = null;
   let token = null;
   let refreshToken = null;
+  let authFingerprint = null;
   let debounceTimer = null;
   let retryTimer = null;
   let initialTimer = null;
@@ -155,13 +156,26 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
 
   async function ensureToken(force) {
     const now = Date.now();
-    if (!force && token && token.expiresAt > now + 5 * 60000) return token.id;
     if (!cfg) throw new Error('Firebase no está configurado');
 
     const secretos = getCredentials ? (await getCredentials()) || {} : {};
     const email = secretos.syncEmail || cfg.syncEmail;
     const password = secretos.syncPassword || cfg.syncPassword;
     if (!email || !password) throw new Error('Credenciales de sincronización Firebase no configuradas');
+
+    // Un token/refresh token pertenece a las credenciales con las que se obtuvo.
+    // Si ROOT cambia el correo, la contraseña o el proyecto/API key, nunca
+    // debemos seguir reutilizando la sesión anterior.
+    const fingerprint = crypto.createHash('sha256')
+      .update(JSON.stringify([cfg.apiKey, cfg.projectId, email, password]))
+      .digest('hex');
+    if (authFingerprint !== fingerprint) {
+      token = null;
+      refreshToken = null;
+      authFingerprint = fingerprint;
+    }
+
+    if (!force && token && token.expiresAt > now + 5 * 60000) return token.id;
 
     if (!refreshToken) {
       const r = await request(
