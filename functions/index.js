@@ -87,6 +87,10 @@ exports.migrateLegacyTenantAuthData = onCall({
     throw new HttpsError('permission-denied', 'Solo ROOT puede ejecutar la migración de autenticación.');
   }
 
+  const markerRef = db.collection('_security_migrations').doc('auth_hashes_v1');
+  const marker = await markerRef.get();
+  if (marker.exists) return { success: true, alreadyMigrated: true };
+
   const businesses = await db.collection('negocios').get();
   let migrated = 0;
   for (const business of businesses.docs) {
@@ -120,6 +124,12 @@ exports.migrateLegacyTenantAuthData = onCall({
       await batch.commit();
     }
   }
+  await markerRef.set({
+    completed: true,
+    businesses: businesses.size,
+    usersProcessed: migrated,
+    completedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
   return { success: true, businesses: businesses.size, usersProcessed: migrated };
 });
 
