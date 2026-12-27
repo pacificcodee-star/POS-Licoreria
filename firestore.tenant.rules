@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isRoot() {
+      return signedIn() && request.auth.token.role == 'root';
+    }
+
+    function isBusiness(businessKey) {
+      return signedIn()
+        && request.auth.token.role == 'business'
+        && request.auth.token.businessKey == businessKey;
+    }
+
+    match /negocios/{businessKey} {
+      allow read: if isRoot() || isBusiness(businessKey);
+      // El documento principal contiene licencia y estado comercial.
+      // Solo ROOT/backend puede modificar esos campos.
+      allow write: if isRoot();
+
+      match /{collection}/{document=**} {
+        allow read, write: if isRoot() || isBusiness(businessKey);
+      }
+    }
+
+    match /sistema/principal/usuarios_root/{document=**} {
+      allow read, write: if isRoot();
+    }
+
+    match /sistema/principal/config/{document=**} {
+      allow read, write: if isRoot();
+    }
+
+    match /sistema/principal/membresias/{document=**} {
+      allow read: if isRoot() || (signedIn() && request.auth.token.role == 'business');
+      allow write: if isRoot();
+    }
+
+    match /sistema/principal/notificaciones/{document=**} {
+      allow read: if isRoot() || (signedIn() && request.auth.token.role == 'business');
+      allow write: if isRoot();
+    }
+
+    match /sistema/{document=**} {
+      allow read, write: if isRoot();
+    }
+
+    match /licencias/{licenseId} {
+      allow read: if isRoot()
+        || (signedIn()
+          && request.auth.token.role == 'business'
+          && resource.data.codigo_negocio == request.auth.token.businessKey);
+      allow write: if isRoot();
+    }
+
+    match /_security_login_limits/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
