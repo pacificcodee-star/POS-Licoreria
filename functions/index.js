@@ -33,42 +33,46 @@ async function buscarCuenta(username) {
     return { tipo: 'root', usuario: { id: doc.id, ...doc.data() } };
   }
 
-  const negocios = await db.collection('negocios').get();
-  const coincidencias = [];
-  for (const negocioDoc of negocios.docs) {
-    let usuarios = await negocioDoc.ref.collection('auth_users').get();
-    let userMatches = usuarios.docs.filter((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
-    // Compatibilidad gradual: si el usuario aún no migró, el backend copia
-    // únicamente su registro desde la colección antigua protegida por Admin SDK.
-    if (!userMatches.length) {
-      const legacy = await negocioDoc.ref.collection('usuarios').get();
-      const legacyDoc = legacy.docs.find((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
-      if (legacyDoc) {
-        const legacyData = legacyDoc.data();
-        if (legacyData.password_hash) {
-          const safe = {
-            username: legacyData.username || username,
-            password_hash: legacyData.password_hash,
-            nombre: legacyData.nombre || '',
-            rol: legacyData.rol || 'cajero',
-            activo: Number(legacyData.activo) === 0 ? 0 : 1,
-            sucursal_id: legacyData.sucursal_id || null,
-            modulos: legacyData.modulos || null
-          };
-          await negocioDoc.ref.collection('auth_users').doc(legacyDoc.id).set(safe, { merge: true });
-          usuarios = await negocioDoc.ref.collection('auth_users').get();
-          userMatches = usuarios.docs.filter((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
-        }
-      }
+  let usuarios = await db.collectionGroup('auth_users').where('username', '==', username).get();
+  if (usuarios.empty) {
+    // Compatibilidad con versiones anteriores: migrar solo el registro coincidente
+    // desde usuarios/{id}; nunca devolver ni exponer el hash al cliente.
+    let legacy = await db.collectionGroup('usuarios').where('username', '==', username).get();
+    if (legacy.empty) {
+      const todos = await db.collectionGroup('usuarios').get();
+      legacy = { docs: todos.docs.filter((doc) => String(doc.get('username') || '').trim().toLowerCase() === username) };
     }
-    for (const usuarioDoc of userMatches) {
-      coincidencias.push({
-        tipo: 'business',
-        businessKey: negocioDoc.id,
-        negocio: negocioDoc.data(),
-        usuario: { id: usuarioDoc.id, ...usuarioDoc.data() }
-      });
-      if (coincidencias.length > 1) return null;
+    for (const legacyDoc of legacy.docs) {
+      const legacyData = legacyDoc.data();
+      const businessDoc = legacyDoc.ref.parent.parent;
+      if (!businessDoc || !legacyData.password_hash) continue;
+      await businessDoc.collection('auth_users').doc(legacyDoc.id).set({
+        username: String(legacyData.username || username).trim().toLowerCase(),
+        password_hash: legacyData.password_hash,
+        nombre: legacyData.nombre || '',
+        rol: legacyData.rol || 'cajero',
+        activo: Number(legacyData.activo) === 0 ? 0 : 1,
+        sucursal_id: legacyData.sucursal_id || null,
+        modulos: legacyData.modulos || null
+      }, { merge: true });
+    }
+    usuarios = await db.collectionGroup('auth_users').where('username', '==', username).get();
+  }
+
+  const coincidencias = usuarios.docs.map((usuarioDoc) => {
+    const businessDoc = usuarioDoc.ref.parent.parent;
+    return businessDoc ? {
+      tipo: 'business',
+      businessKey: businessDoc.id,
+      negocio: null,
+      usuario: { id: usuarioDoc.id, ...usuarioDoc.data() }
+    } : null;
+  }).filter(Boolean);
+
+  for (const cuenta of coincidencias) {
+    if (!cuenta.negocio) {
+      const negocio = await db.collection('negocios').doc(cuenta.businessKey).get();
+      cuenta.negocio = negocio.exists ? negocio.data() : null;
     }
   }
   return coincidencias.length === 1 ? coincidencias[0] : null;
