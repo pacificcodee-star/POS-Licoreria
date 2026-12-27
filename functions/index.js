@@ -37,17 +37,18 @@ async function buscarCuenta(username) {
   const coincidencias = [];
   for (const negocioDoc of negocios.docs) {
     let usuarios = await negocioDoc.ref.collection('auth_users').get();
-    // Migración de compatibilidad: las instalaciones anteriores guardaban el hash
-    // dentro de "usuarios". Solo el backend puede leerlo y copiarlo a auth_users.
-    if (usuarios.empty) {
-      const legacy = await negocioDoc.ref.collection('usuarios').get();
+    let userMatches = usuarios.docs.filter((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
+    // Compatibilidad gradual: si el usuario aún no migró, el backend copia
+    // únicamente su registro desde la colección antigua protegida por Admin SDK.
+    if (!userMatches.length) {
+      const legacy = await negocioDoc.ref.collection('usuarios')
+        .where('username', '==', username).limit(1).get();
       if (!legacy.empty) {
-        const batch = db.batch();
-        for (const legacyDoc of legacy.docs) {
-          const legacyData = legacyDoc.data();
-          if (!legacyData.password_hash) continue;
+        const legacyDoc = legacy.docs[0];
+        const legacyData = legacyDoc.data();
+        if (legacyData.password_hash) {
           const safe = {
-            username: legacyData.username || '',
+            username: legacyData.username || username,
             password_hash: legacyData.password_hash,
             nombre: legacyData.nombre || '',
             rol: legacyData.rol || 'cajero',
@@ -55,13 +56,12 @@ async function buscarCuenta(username) {
             sucursal_id: legacyData.sucursal_id || null,
             modulos: legacyData.modulos || null
           };
-          batch.set(negocioDoc.ref.collection('auth_users').doc(legacyDoc.id), safe, { merge: true });
+          await negocioDoc.ref.collection('auth_users').doc(legacyDoc.id).set(safe, { merge: true });
+          usuarios = await negocioDoc.ref.collection('auth_users').get();
+          userMatches = usuarios.docs.filter((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
         }
-        await batch.commit();
-        usuarios = await negocioDoc.ref.collection('auth_users').get();
       }
     }
-    const userMatches = usuarios.docs.filter((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
     for (const usuarioDoc of userMatches) {
       coincidencias.push({
         tipo: 'business',
