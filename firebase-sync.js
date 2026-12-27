@@ -302,7 +302,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
 
     legacyBootstrapAllowed = true;
     try {
-      const clave = cleanId(local.username);
+      const clave = cleanId(String(local.username).trim().toLowerCase());
       let remoto = null;
       try {
         remoto = await withAuth((id) => request(`${firestoreBase()}/sistema/principal/usuarios_root/${encodeURIComponent(clave)}`, {
@@ -535,7 +535,7 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     const roots = await all('SELECT id, username, password_hash, nombre, activo, created_at FROM usuarios_root ORDER BY id');
     const clavesRoot = new Set();
     for (const row of roots) {
-      const clave = cleanId(row.username);
+      const clave = cleanId(String(row.username).trim().toLowerCase());
       clavesRoot.add(clave);
       writes.push(docWrite(`sistema/principal/usuarios_root/${clave}`, mapUsuarioRoot(row)));
     }
