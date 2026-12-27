@@ -16,6 +16,7 @@ async function crearSync(t, role = 'root') {
   }));
 
   const fetchOriginal = global.fetch;
+  let sync = null;
   const requests = [];
   let loginCount = 0;
   global.fetch = async (url, options = {}) => {
@@ -52,11 +53,12 @@ async function crearSync(t, role = 'root') {
   };
 
   t.after(async () => {
+    if (sync) sync.stop();
     global.fetch = fetchOriginal;
     await fs.rm(carpeta, { recursive: true, force: true });
   });
 
-  const sync = createFirebaseSync({
+  sync = createFirebaseSync({
     appDir: carpeta,
     userDataDir: carpeta,
     get: async () => null,
