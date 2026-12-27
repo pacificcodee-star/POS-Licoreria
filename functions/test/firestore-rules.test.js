@@ -38,10 +38,14 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
 
   await assertSucceeds(getDoc(doc(tenantA, 'negocios/NEG-A/productos/p1')));
   await assertSucceeds(setDoc(doc(tenantA, 'negocios/NEG-A/productos/p3'), { nombre: 'Nuevo' }));
+  await assertFails(getDoc(doc(tenantA, 'negocios/NEG-B')));
   await assertFails(getDoc(doc(tenantA, 'negocios/NEG-B/productos/p2')));
+  await assertFails(setDoc(doc(tenantA, 'negocios/NEG-B/productos/p3'), { nombre: 'Intruso' }));
   await assertFails(getDoc(doc(tenantB, 'negocios/NEG-A/productos/p1')));
   await assertFails(getDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u1')));
+  await assertFails(setDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u2'), { password_hash: 'no' }));
   await assertFails(getDoc(doc(tenantA, 'sistema/principal/config/secreto')));
+  await assertFails(getDoc(doc(tenantA, 'sistema/principal/notificaciones/n1')));
   await assertSucceeds(getDoc(doc(tenantA, 'licencias/lic-A')));
   await assertFails(getDoc(doc(tenantA, 'licencias/lic-B')));
   await assertFails(setDoc(doc(tenantA, 'negocios/NEG-A'), { estado: 'SUSPENDIDO' }));
