@@ -36,7 +36,31 @@ async function buscarCuenta(username) {
   const negocios = await db.collection('negocios').get();
   const coincidencias = [];
   for (const negocioDoc of negocios.docs) {
-    const usuarios = await negocioDoc.ref.collection('usuarios').get();
+    let usuarios = await negocioDoc.ref.collection('auth_users').get();
+    // Migración de compatibilidad: las instalaciones anteriores guardaban el hash
+    // dentro de "usuarios". Solo el backend puede leerlo y copiarlo a auth_users.
+    if (usuarios.empty) {
+      const legacy = await negocioDoc.ref.collection('usuarios').get();
+      if (!legacy.empty) {
+        const batch = db.batch();
+        for (const legacyDoc of legacy.docs) {
+          const legacyData = legacyDoc.data();
+          if (!legacyData.password_hash) continue;
+          const safe = {
+            username: legacyData.username || '',
+            password_hash: legacyData.password_hash,
+            nombre: legacyData.nombre || '',
+            rol: legacyData.rol || 'cajero',
+            activo: Number(legacyData.activo) === 0 ? 0 : 1,
+            sucursal_id: legacyData.sucursal_id || null,
+            modulos: legacyData.modulos || null
+          };
+          batch.set(negocioDoc.ref.collection('auth_users').doc(legacyDoc.id), safe, { merge: true });
+        }
+        await batch.commit();
+        usuarios = await negocioDoc.ref.collection('auth_users').get();
+      }
+    }
     const userMatches = usuarios.docs.filter((doc) => String(doc.get('username') || '').trim().toLowerCase() === username);
     for (const usuarioDoc of userMatches) {
       coincidencias.push({
@@ -50,6 +74,49 @@ async function buscarCuenta(username) {
   }
   return coincidencias.length === 1 ? coincidencias[0] : null;
 }
+
+exports.syncTenantAuthUsers = onCall({
+  region: 'us-central1',
+  maxInstances: 10,
+  timeoutSeconds: 60
+}, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Inicia sesión nuevamente.');
+  const role = request.auth.token.role;
+  const businessKey = String(request.data && request.data.businessKey || '');
+  const users = request.data && request.data.users;
+  if (!businessKey || !Array.isArray(users) || users.length > 1000) {
+    throw new HttpsError('invalid-argument', 'Datos de usuarios inválidos.');
+  }
+  if (role !== 'root' && !(role === 'business' && request.auth.token.businessKey === businessKey)) {
+    throw new HttpsError('permission-denied', 'No puedes sincronizar usuarios de otro negocio.');
+  }
+
+  const ref = db.collection('negocios').doc(businessKey).collection('auth_users');
+  const existing = await ref.get();
+  const incoming = new Set();
+  const batch = db.batch();
+  for (const user of users) {
+    const id = String(user && user.id || '');
+    const username = String(user && user.username || '').trim().toLowerCase();
+    const passwordHash = String(user && user.password_hash || '');
+    if (!id || id.includes('/') || !username || !passwordHash.startsWith('$2')) continue;
+    incoming.add(id);
+    batch.set(ref.doc(id), {
+      username,
+      password_hash: passwordHash,
+      nombre: String(user.nombre || ''),
+      rol: String(user.rol || 'cajero'),
+      activo: Number(user.activo) === 0 ? 0 : 1,
+      sucursal_id: user.sucursal_id == null ? null : String(user.sucursal_id),
+      modulos: user.modulos || null
+    }, { merge: true });
+  }
+  for (const doc of existing.docs) {
+    if (!incoming.has(doc.id)) batch.delete(doc.ref);
+  }
+  await batch.commit();
+  return { success: true, users: incoming.size };
+});
 
 exports.authenticateUser = onCall({
   region: 'us-central1',
