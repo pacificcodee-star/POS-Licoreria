@@ -568,6 +568,36 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     return { update: { name: docName(docPath), fields: toFields(data) } };
   }
 
+  function docWriteMasked(docPath, data, fieldsToDelete = []) {
+    return {
+      update: { name: docName(docPath), fields: toFields(data) },
+      updateMask: { fieldPaths: [...Object.keys(data || {}), ...fieldsToDelete] }
+    };
+  }
+
+  async function syncAuthUsers(businessKey, users) {
+    const endpoint = `https://us-central1-${cfg.projectId}.cloudfunctions.net/syncTenantAuthUsers`;
+    return await withAuth((id) => request(endpoint, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${id}` },
+      body: {
+        data: {
+          businessKey,
+          users: users.map((u) => ({
+            id: String(u.id),
+            username: u.username,
+            password_hash: u.password_hash,
+            nombre: u.nombre,
+            rol: u.rol,
+            activo: u.activo,
+            sucursal_id: u.sucursal_id,
+            modulos: modulosUsuario(u.modulos, u.rol)
+          }))
+        }
+      }
+    }));
+  }
+
   function docDelete(docPath) {
     return { delete: docName(docPath) };
   }
@@ -712,11 +742,10 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
   }
 
   function mapUsuario(row) {
+    // Los hashes se guardan en auth_users, colección que solo consulta Cloud Functions.
     return {
       sucursal_id: row.sucursal_id,
       username: row.username,
-      password_hash: row.password_hash,
-      password_maestra_hash: row.password_maestra_hash,
       nombre: row.nombre,
       rol: row.rol,
       activo: row.activo,
@@ -967,7 +996,12 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
       const rows = await all(sql, [negocio.id]);
       localIds[coleccion] = new Set(rows.map((r) => String(r.id)));
       for (const row of rows) {
-        writes.push(docWrite(`${base}/${coleccion}/${cleanId(row.id)}`, mapper(row)));
+        const ruta = `${base}/${coleccion}/${cleanId(row.id)}`;
+        if (coleccion === 'usuarios') {
+          writes.push(docWriteMasked(ruta, mapper(row), ['password_hash', 'password_maestra_hash']));
+        } else {
+          writes.push(docWrite(ruta, mapper(row)));
+        }
       }
     }
 
@@ -1095,6 +1129,12 @@ function createFirebaseSync({ appDir, userDataDir, get, all, run, getCredentials
     }
 
     await commit(writes);
+
+    const usuariosParaAuth = await all(
+      'SELECT id, sucursal_id, username, password_hash, nombre, rol, activo, modulos FROM usuarios_negocio WHERE negocio_id = ? ORDER BY id',
+      [negocio.id]
+    );
+    await syncAuthUsers(businessKey, usuariosParaAuth);
 
     if (maxVentaId > lastId) {
       await run('INSERT OR REPLACE INTO config_sistema (clave, valor) VALUES (?, ?)', [lastKey, String(maxVentaId)]);
