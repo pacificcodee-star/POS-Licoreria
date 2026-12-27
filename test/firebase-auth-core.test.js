@@ -25,6 +25,7 @@ test('rechaza negocios suspendidos o con licencia vencida', () => {
   assert.equal(licenciaVigente({ estado: 'SUSPENDIDO' }, now), false);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-01', dias_mora: 0 }, now), false);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-30', dias_mora: 0 }, now), true);
+  assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: '2026-12-25', dias_mora: 5 }, now), true);
   assert.equal(licenciaVigente({ estado: 'ACTIVO', fecha_vencimiento: 'fecha-inválida', dias_mora: 0 }, now), false);
 });
 
