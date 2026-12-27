@@ -7882,12 +7882,29 @@ async function puedeGestionarSucursales(negocioId) {
 
 ipcMain.handle('sucursales-permisos', async (event, negocioId) => {
   const puedeVer = await sesionPuedeModulo(negocioId, 'sucursales');
-  const maxAdicionales = await limiteSucursalesNegocio(negocioId);
-  const conteo = await get('SELECT COUNT(*) AS c FROM sucursales WHERE negocio_id = ? AND es_principal = 0', [negocioId]);
+
+  // No consultar ni devolver metadatos de un negocio si la sesión no puede verlo.
+  if (!puedeVer) {
+    return {
+      puedeVer: false,
+      puedeEditar: false,
+      esPrincipal: false,
+      sucursalId: null,
+      maxAdicionales: 0,
+      registradas: 0
+    };
+  }
+
+  const idNegocio = Number(negocioId);
+  const maxAdicionales = await limiteSucursalesNegocio(idNegocio);
+  const conteo = await get(
+    'SELECT COUNT(*) AS c FROM sucursales WHERE negocio_id = ? AND es_principal = 0',
+    [idNegocio]
+  );
   return {
-    puedeVer,
-    puedeEditar: puedeVer && await puedeGestionarSucursales(negocioId),
-    esPrincipal: await sesionEsAdminPrincipal(negocioId),
+    puedeVer: true,
+    puedeEditar: await puedeGestionarSucursales(idNegocio),
+    esPrincipal: await sesionEsAdminPrincipal(idNegocio),
     sucursalId: sucursalIdSesion(),
     maxAdicionales,
     registradas: Number(conteo && conteo.c) || 0
