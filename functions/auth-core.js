@@ -19,7 +19,7 @@ function validarEntrada(username, password) {
 }
 
 function licenciaVigente(negocio, now = new Date()) {
-  if (!negocio || String(negocio.estado || '').toUpperCase() === 'SUSPENDIDO') return false;
+  if (!negocio || String(negocio.estado || '').trim().toUpperCase() !== 'ACTIVO') return false;
   if (negocio.fecha_vencimiento) {
     const vencimiento = new Date(String(negocio.fecha_vencimiento).slice(0, 10) + 'T23:59:59.999-05:00');
     if (!Number.isFinite(vencimiento.getTime())) return false;
@@ -36,7 +36,7 @@ function uidSeguro(tipo, businessKey, userId) {
 
 function claimsPara(tipo, businessKey, user) {
   if (tipo === 'root') {
-    return { role: 'root', userId: String(user.id || user.username || '') };
+    return { role: 'root', userId: normalizarUsuario(user.username || user.id || '') };
   }
   return {
     role: 'business',
