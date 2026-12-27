@@ -25,6 +25,7 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
     await setDoc(doc(db, 'negocios/NEG-B'), { codigo: 'NEG-B', estado: 'ACTIVO' });
     await setDoc(doc(db, 'negocios/NEG-B/productos/p2'), { nombre: 'Producto B' });
     await setDoc(doc(db, 'sistema/principal/config/secreto'), { valor: 'solo-root' });
+    await setDoc(doc(db, 'sistema/principal/membresias/basica'), { nombre: 'Básica', precio: 30000 });
     await setDoc(doc(db, 'sistema/principal/usuarios_root/root-1'), { username: 'root', activo: 1, password_hash: '$2a$root-hash' });
     await setDoc(doc(db, 'licencias/lic-A'), { codigo_negocio: 'NEG-A' });
     await setDoc(doc(db, 'licencias/lic-B'), { codigo_negocio: 'NEG-B' });
@@ -56,6 +57,7 @@ test('Firestore separa negocios, protege auth_users y reserva sistema para ROOT'
   await assertFails(getDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u1')));
   await assertFails(setDoc(doc(tenantA, 'negocios/NEG-A/auth_users/u2'), { password_hash: 'no' }));
   await assertFails(getDoc(doc(tenantA, 'sistema/principal/config/secreto')));
+  await assertSucceeds(getDoc(doc(tenantA, 'sistema/principal/membresias/basica')));
   await assertFails(getDoc(doc(tenantA, 'sistema/principal/notificaciones/n1')));
   await assertSucceeds(getDoc(doc(tenantA, 'licencias/lic-A')));
   await assertFails(getDoc(doc(tenantA, 'licencias/lic-B')));
