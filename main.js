@@ -2648,18 +2648,44 @@ function initDb() {
 }
 
 async function migrarCredencialesV1() {
-  const tablas = [
-    ['usuarios_negocio', ['password_visible', 'password_maestra_visible']],
-    ['negocios', ['password_maestra_visible', 'licencia_codigo_visible']]
+  const campos = [
+    ['usuarios_negocio', 'id', 'password_visible'],
+    ['usuarios_negocio', 'id', 'password_maestra_visible'],
+    ['negocios', 'id', 'password_maestra_visible'],
+    ['negocios', 'id', 'licencia_codigo_visible'],
+    ['config_sistema', 'id', 'valor']
   ];
-  for (const [tabla, columnas] of tablas) {
-    for (const columna of columnas) {
-      const filas = await all(`SELECT id, ${columna} AS valor FROM ${tabla} WHERE ${columna} LIKE 'enc:v1:%'`);
-      for (const fila of filas) {
-        const texto = descifrar(fila.valor);
-        if (!texto) continue;
-        await run(`UPDATE ${tabla} SET ${columna}=? WHERE id=?`, [cifrar(texto), fila.id]);
+
+  for (const [tabla, clave, columna] of campos) {
+    const filas = await all(
+      `SELECT ${clave} AS id, ${columna} AS valor FROM ${tabla} WHERE ${columna} LIKE 'enc:v1:%'`
+    );
+    for (const fila of filas) {
+      const texto = descifrar(fila.valor);
+      if (!texto) {
+        throw new Error(`No se pudo descifrar una credencial heredada en ${tabla}.`);
       }
+
+      const cifrado = cifrar(texto);
+      if (typeof cifrado !== 'string' || !cifrado.startsWith('enc:v2:')) {
+        throw new Error('No está disponible la clave local para completar la migración segura de credenciales.');
+      }
+
+      await run(`UPDATE ${tabla} SET ${columna}=? WHERE ${clave}=?`, [cifrado, fila.id]);
+      const verificacion = await get(
+        `SELECT ${columna} AS valor FROM ${tabla} WHERE ${clave}=?`,
+        [fila.id]
+      );
+      if (!verificacion || verificacion.valor !== cifrado || descifrar(verificacion.valor) !== texto) {
+        throw new Error(`No se pudo verificar la migración de credenciales en ${tabla}.`);
+      }
+    }
+
+    const pendientes = await get(
+      `SELECT COUNT(*) AS total FROM ${tabla} WHERE ${columna} LIKE 'enc:v1:%'`
+    );
+    if (pendientes && Number(pendientes.total) > 0) {
+      throw new Error(`Quedaron credenciales heredadas sin migrar en ${tabla}.`);
     }
   }
 }
