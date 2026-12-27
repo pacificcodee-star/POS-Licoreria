@@ -6,6 +6,15 @@ La aplicación usa una cuenta de Firebase Authentication compartida para sincron
 
 **No se debe cambiar solamente `firestore.rules`**: el cliente actual sincroniza varias empresas con el mismo token y no emite claims de tenant. Una regla tenant-aware bloquearía al cliente actual y dejaría la sincronización rota. Tampoco se debe conservar el UID fijo como excepción de compatibilidad: eso mantendría abierta la exposición.
 
+## Avance de implementación en esta rama
+
+- Se añadió `functions/authenticateUser`, callable en `us-central1`, que valida credenciales bcrypt en el backend, aplica límite básico de intentos, verifica estado/licencia y emite Firebase custom tokens con claims ROOT o de un único negocio.
+- Se añadió `functions/auth-core.js` con helpers aislados y pruebas unitarias.
+- Se añadió `firestore.tenant.rules` como propuesta de reglas con denegación por defecto. **No está activada en `firebase.json` ni desplegada** porque el cliente Electron todavía debe migrarse a los custom tokens y separar las operaciones ROOT de las de negocio.
+- La sincronización de ROOT ahora incluye el hash bcrypt en los documentos ROOT para que el backend pueda autenticarlo; esa colección debe quedar restringida exclusivamente a ROOT al activar las nuevas reglas.
+
+Este avance prepara la capa backend, pero todavía no completa la migración del cliente ni demuestra aislamiento en producción.
+
 ## Arquitectura necesaria
 
 1. Autenticar al usuario real (ROOT o usuario de negocio) en un backend confiable. El backend valida credenciales contra los hashes almacenados; nunca debe confiar en un `negocioId`, rol o claim enviado libremente por el renderer.
@@ -33,7 +42,7 @@ El repositorio ya apunta al proyecto Firebase `licorpos-261102-9187` mediante `.
 
 - Acceso de administración al proyecto para desplegar Cloud Functions y reglas.
 - Habilitar Firebase Authentication y el proveedor de correo/contraseña.
-- Backend con Admin SDK y credenciales administradas por Google (no subir service-account JSON al repositorio ni al instalador).
+- Backend con Admin SDK y credenciales administradas por Google (no subir service-account JSON al repositorio ni al instalador). La función callable está preparada en `functions/`, pero falta desplegarla y conectarla desde Electron.
 - Copia verificada de Firestore y de las bases SQLite de cada instalación antes de migrar.
 
 No se necesitan ni se deben pegar claves privadas, contraseñas de Firebase o JSON de service account en GitHub o en este chat.
